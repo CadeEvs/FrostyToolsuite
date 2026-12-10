@@ -599,6 +599,49 @@ namespace FrostyEditor
             m_autoSaveTimer?.Start();
         }
 
+        // Basically copied from ExportModMenuItemCommand
+        private void exportModMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(App.AssetManager != null && App.AssetManager.GetModifiedCount() != 0)) {
+                FrostyMessageBox.Show("Cannot export mod when no changes have been made.", "Frosty Editor");
+                return;
+            }
+
+            MainWindow mainWin = this;
+            ModSettingsWindow win = new ModSettingsWindow(mainWin.Project);
+            win.ShowDialog();
+
+            if (win.DialogResult == true)
+            {
+                FrostySaveFileDialog sfd = new FrostySaveFileDialog("Save Mod", "*.fbmod (Frosty Mod)|*.fbmod", "Mod");
+                if (sfd.ShowDialog())
+                {
+                    string filename = sfd.FileName;
+
+                    // setup ability to cancel the process
+                    CancellationTokenSource cancelToken = new CancellationTokenSource();
+
+                    FrostyTaskWindow.Show("Saving Mod", "", (task) =>
+                    {
+                        try
+                        {
+                            mainWin.ExportMod(mainWin.Project.GetModSettings(), filename, false, cancelToken.Token);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            // process was cancelled
+                            App.Logger.Log("Export Cancelled");
+
+                            if (File.Exists(filename))
+                            {
+                                File.Delete(filename);
+                            }
+                        }
+                    }, showCancelButton: true, cancelCallback: (task) => cancelToken.Cancel());
+                }
+            }
+        }
+
         private void LoadProject(string filename, bool saveProject)
         {
             m_autoSaveTimer?.Stop();
