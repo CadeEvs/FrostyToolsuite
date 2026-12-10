@@ -282,7 +282,7 @@ namespace FrostyModManager
         private List<IFrostyMod> availableMods = new List<IFrostyMod>();
         private List<FrostyPack> packs = new List<FrostyPack>();
         private FrostyPack selectedPack;
-        private FileSystem fs;
+        private FileSystem fs => Frosty.Core.App.FileSystem;
         private DirectoryInfo modsDir = new DirectoryInfo(Path.Combine("Mods", ProfilesLibrary.ProfileName));
 
         private static int manifestVersion = 1;
@@ -300,7 +300,6 @@ namespace FrostyModManager
         {
             (App.Logger as FrostyLogger).AddBinding(tb, TextBox.TextProperty);
 
-            string gamePath = Config.Get<string>("GamePath", "", ConfigScope.Game);
             //string gamePath = Config.Get<string>("Init", "GamePath", "");
             //string gameProfileName = Config.Get<string>("Init", "Profile", "");
 
@@ -319,12 +318,6 @@ namespace FrostyModManager
                 Close();
                 return;
             }
-
-            fs = new FileSystem(gamePath);
-            //fs = new FileSystem(Config.Get<string>("Init", "GamePath", ""));
-            foreach (FileSystemSource source in ProfilesLibrary.Sources)
-                fs.AddSource(source.Path, source.SubDirs);
-            fs.Initialize();
 
             Config.Save();
             //Config.Save(App.configFilename);
@@ -685,13 +678,6 @@ namespace FrostyModManager
         {
             Config.Save();
             //Config.Save(App.configFilename);
-
-            // initialize
-            Frosty.Core.App.FileSystem = new FileSystem(Config.Get<string>("GamePath", "", ConfigScope.Game));
-            //FileSystem fs = new FileSystem(Config.Get<string>("Init", "GamePath", ""));
-            foreach (FileSystemSource source in ProfilesLibrary.Sources)
-                Frosty.Core.App.FileSystem.AddSource(source.Path, source.SubDirs);
-            Frosty.Core.App.FileSystem.Initialize();
 
             // Set selected pack
             App.SelectedPack = selectedPack.Name;

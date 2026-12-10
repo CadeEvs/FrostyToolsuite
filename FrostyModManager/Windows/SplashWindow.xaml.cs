@@ -118,10 +118,9 @@ namespace FrostyModManager.Windows
                 }
             }
 
-            // clear out all global managers
+            // clear out unused global managers
             Frosty.Core.App.AssetManager = null;
             Frosty.Core.App.ResourceManager = null;
-            Frosty.Core.App.FileSystem = null;
             GC.Collect();
 
             foreach (var startupAction in App.PluginManager.StartupActions)
