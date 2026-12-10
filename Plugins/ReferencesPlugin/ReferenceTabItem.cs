@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace ReferencesPlugin
 {
@@ -146,6 +147,7 @@ namespace ReferencesPlugin
                 refExplorerToText.Text = "No asset selected";
                 refExplorerFromList.ItemsSource = null;
                 refExplorerToList.ItemsSource = null;
+                UpdateTabHeader(0, 0);
                 return;
             }
 
@@ -163,8 +165,29 @@ namespace ReferencesPlugin
             foreach (Guid guid in entry.EnumerateDependencies())
                 refFromItems.Add(App.AssetManager.GetEbxEntry(guid));
 
+            UpdateTabHeader(refToItems.Count, refFromItems.Count);
+
             refExplorerToList.ItemsSource = refToItems;
             refExplorerFromList.ItemsSource = refFromItems;
+        }
+
+        private void UpdateTabHeader(int referencesToCount, int referencesFromCount)
+        {
+            string header = "References (" + referencesToCount + " & " + referencesFromCount + ")";
+            
+            foreach (FrostyTabItem tabItem in App.EditorWindow.MiscTabControl.Items)
+            {
+                if (ReferenceEquals(tabItem.Content, this))
+                {
+                    tabItem.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        tabItem.Header = header;
+                    }), DispatcherPriority.DataBind);
+                    return;
+                }
+            }
+
+            Header = header;
         }
     }
 }
