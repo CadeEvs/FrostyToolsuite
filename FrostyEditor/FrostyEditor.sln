@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.5.33318.248
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12503.80 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FrostyEditor", "FrostyEditor.csproj", "{355B078B-45A5-472D-9CCD-688D8E30BAED}"
 EndProject
@@ -90,6 +90,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FrostyCmd", "..\FrostyCmd\FrostyCmd.csproj", "{500ACAB7-D948-4BCA-8208-20812D712DDB}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DifficultyWeaponTableDataPlugin", "..\Plugins\DifficultyWeaponTableDataPlugin\DifficultyWeaponTableDataPlugin.csproj", "{F49314ED-C795-4A39-9748-68D936B35D2C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FrostyModHelper", "..\FrostyModHelper\FrostyModHelper.csproj", "{8790588B-CF7B-5E49-C71E-361D120E3902}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -520,6 +522,16 @@ Global
 		{F49314ED-C795-4A39-9748-68D936B35D2C}.Release - Final|x64.Build.0 = Release - Final|x64
 		{F49314ED-C795-4A39-9748-68D936B35D2C}.Release|x64.ActiveCfg = Release - Alpha|x64
 		{F49314ED-C795-4A39-9748-68D936B35D2C}.Release|x64.Build.0 = Release - Alpha|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Developer - Debug|x64.ActiveCfg = Developer - Debug|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Developer - Debug|x64.Build.0 = Developer - Debug|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release - Alpha|x64.ActiveCfg = Release - Alpha|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release - Alpha|x64.Build.0 = Release - Alpha|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release - Beta|x64.ActiveCfg = Release - Beta|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release - Beta|x64.Build.0 = Release - Beta|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release - Final|x64.ActiveCfg = Release - Final|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release - Final|x64.Build.0 = Release - Final|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release|x64.ActiveCfg = Release - Final|x64
+		{8790588B-CF7B-5E49-C71E-361D120E3902}.Release|x64.Build.0 = Release - Final|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
