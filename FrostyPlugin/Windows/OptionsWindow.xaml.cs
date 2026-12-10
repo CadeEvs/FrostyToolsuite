@@ -225,7 +225,7 @@ namespace Frosty.Core.Windows
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
-            Config.Add("MaxModApplyThreads", MaxModApplyThreads.SelectedValue);
+            Config.Add("MaxModApplyThreads", MaxModApplyThreads.SelectedValue, ConfigScope.Game);
             Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
 
             Config.Add("CommandLineArgs", CommandLineArgs, ConfigScope.Game);
@@ -473,7 +473,7 @@ namespace Frosty.Core.Windows
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
-            Config.Add("MaxModApplyThreads", MaxModApplyThreads.SelectedValue);
+            Config.Add("MaxModApplyThreads", MaxModApplyThreads.SelectedValue, ConfigScope.Game);
             Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
 
             //Config.Add("CollapseCategories", CollapseCategories);
