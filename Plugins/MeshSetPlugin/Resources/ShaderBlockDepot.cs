@@ -194,12 +194,12 @@ namespace MeshSetPlugin.Resources
 
         public void PreProcess(MeshContainer container)
         {
-            container.AddString(Name, Name);
+            container.AddString(this, Name);
         }
 
         public void Save(NativeWriter writer, MeshContainer container)
         {
-            container.WriteRelocPtr("STR", Name, writer);
+            container.WriteRelocPtr("STR", this, writer);
             writer.Write(Count);
         }
     }
