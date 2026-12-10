@@ -32,6 +32,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Navigation;
+using Frosty.Core.Bookmarks;
 
 namespace FrostyEditor
 {
@@ -1096,6 +1097,23 @@ namespace FrostyEditor
                 return;
             Bookmarks.BookmarkItem target = BookmarkTreeView.SelectedItem as Bookmarks.BookmarkItem;
             target.Target.NavigateTo(false);
+        }
+
+        private void contextMenuBookmarkItemCopyPath_Click(object sender, RoutedEventArgs e)
+        {
+            if (BookmarkTreeView.SelectedItem == null)
+                return;
+            BookmarkItem target = BookmarkTreeView.SelectedItem as BookmarkItem;
+            if (target.Target is AssetBookmarkTarget assetTarget)
+            {
+                if (assetTarget.Asset is EbxAssetEntry entry)
+                {
+                    if (entry != null)
+                    {
+                        Clipboard.SetText(entry.Name);
+                    }
+                }
+            }
         }
 
 #endregion
