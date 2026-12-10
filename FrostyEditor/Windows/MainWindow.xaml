@@ -32,7 +32,19 @@
                 </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="Find in explorer"
-                      Click="contextMenuBookmarkItemFind_Click" />
+                      Click="contextMenuBookmarkItemFind_Click">
+                <MenuItem.Icon>
+                    <Image Source="/FrostyEditor;component/Images/Open.png"
+                           RenderOptions.BitmapScalingMode="Fant" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Copy file path"
+                      Click="contextMenuBookmarkItemCopyPath_Click">
+                <MenuItem.Icon>
+                    <Image Source="/FrostyCore;component/Images/Copy.png"
+                           RenderOptions.BitmapScalingMode="Fant" />
+                </MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
         <ContextMenu x:Key="pluginStatusImageContextMenu">
             <MenuItem Click="CopyFullExceptionMenuItem_Click"
