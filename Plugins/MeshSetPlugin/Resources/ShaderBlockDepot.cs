@@ -460,6 +460,29 @@ namespace MeshSetPlugin.Resources
         }
     }
 
+    // block of a type this plugin doesnt understand (eg. type 5, added by a swbf2 update), nothing is parsed
+    // the depot keeps the original bytes and writes them back untouched, mod data is never matched against it
+    public class UnknownShaderBlockResource : ShaderBlockResource
+    {
+        public long BlockType { get; }
+
+        public UnknownShaderBlockResource(long blockType)
+        {
+            BlockType = blockType;
+        }
+
+        public override void Read(NativeReader reader, List<ShaderBlockResource> shaderBlockEntries)
+        {
+            // layout is unknown (type 5 has a pointer at +0, not a hash) so read nothing
+            IsModified = false;
+        }
+
+        internal override void Save(NativeWriter writer, List<int> relocTable, out long startOffset)
+        {
+            throw new InvalidOperationException("Cannot serialize unknown shader block type " + BlockType);
+        }
+    }
+
     public class ShaderBlockEntry : ShaderStaticParamDbBlock
     {
         public ShaderBlockEntry()
@@ -710,6 +733,13 @@ namespace MeshSetPlugin.Resources
         private List<ShaderBlockEntry> sbEntries = new List<ShaderBlockEntry>();
         private List<ShaderBlockResource> sbResources = new List<ShaderBlockResource>();
 
+        // used to write back depots with unknown block types without losing data
+        private bool hasUnknownBlocks;
+        private byte[] originalData;
+        private int originalDataSize;
+        private int originalRelocSize;
+        private ResAssetEntry addedEntry;
+
         public ShaderBlockDepot()
         {
         }
@@ -725,6 +755,16 @@ namespace MeshSetPlugin.Resources
 
             ModifiedShaderBlockDepot msbd = modifiedData as ModifiedShaderBlockDepot;
 
+            // remember the original layout, ToBytes may point resMeta at new sizes later
+            long startPos = reader.Position;
+            originalData = reader.ReadToEnd();
+            reader.Position = startPos;
+            originalDataSize = BitConverter.ToInt32(resMeta, 0x04);
+            originalRelocSize = BitConverter.ToInt32(resMeta, 0x08);
+
+            // an added (duplicated) res owns its data, so its res meta has to follow what ToBytes writes
+            addedEntry = (entry != null && entry.IsAdded) ? entry : null;
+
             int count = BitConverter.ToInt32(resMeta, 0x0c);
             List<long> offsets = new List<long>();
 
@@ -732,16 +772,14 @@ namespace MeshSetPlugin.Resources
             {
                 offsets.Add(reader.ReadLong());
 
-                long type = reader.ReadLong();
-                ShaderBlockResource bde = null;
-
-                switch (type)
+                ShaderBlockResource bde = CreateBlock(reader.ReadLong());
+                if (bde is ShaderBlockEntry sbEntry)
                 {
-                    case 0: bde = new ShaderBlockEntry(); sbEntries.Add(bde as ShaderBlockEntry); break;
-                    case 1: bde = new ShaderPersistentParamDbBlock(); break;
-                    case 2: bde = new ShaderStaticParamDbBlock(); break;
-                    case 3: bde = new MeshParamDbBlock(); break;
-                    case 4: bde = new ShaderBlockMeshVariationEntry(); break;
+                    sbEntries.Add(sbEntry);
+                }
+                else if (bde is UnknownShaderBlockResource)
+                {
+                    hasUnknownBlocks = true;
                 }
 
                 sbResources.Add(bde);
@@ -753,7 +791,7 @@ namespace MeshSetPlugin.Resources
                 reader.Position = offsets[i];
                 sbResources[i].Read(reader, sbResources);
 
-                if (msbd != null && msbd.ContainsHash(sbResources[i].Hash))
+                if (msbd != null && !(sbResources[i] is UnknownShaderBlockResource) && msbd.ContainsHash(sbResources[i].Hash))
                 {
                     sbResources[i] = msbd.GetResource(sbResources[i].Hash);
                 }
@@ -794,7 +832,7 @@ namespace MeshSetPlugin.Resources
         {
             for (int i = 0; i < sbResources.Count; i++)
             {
-                if (sbResources[i].Hash == newResource.Hash)
+                if (!(sbResources[i] is UnknownShaderBlockResource) && sbResources[i].Hash == newResource.Hash)
                 {
                     newResource.Index = sbResources[i].Index;
                     sbResources[i] = newResource;
@@ -816,6 +854,11 @@ namespace MeshSetPlugin.Resources
 
         public byte[] ToBytes()
         {
+            if (hasUnknownBlocks)
+            {
+                return ToBytesPreservingLayout();
+            }
+
             using (NativeWriter writer = new NativeWriter(new MemoryStream()))
             {
                 for (int i = 0; i < sbResources.Count; i++)
@@ -892,6 +935,158 @@ namespace MeshSetPlugin.Resources
 
                 return writer.ToByteArray();
             }
+        }
+
+        // writes depots containing unknown block types: the original data is copied as is (keeps unknown blocks
+        // and whatever they point to valid), changed blocks are appended and their offset table entry redirected
+        // (only the offset table points at known blocks, so the old copy just becomes unreferenced)
+        // changes are found by comparing serialized blocks since the duplication plugin edits blocks directly
+        // (ChangeHash, MeshAssetGuid) without setting IsModified
+        // new sizes go into a new res meta array, the one read may be shared (AddRes keeps the array it is
+        // given, so a duplicate shares its source's)
+        private byte[] ToBytesPreservingLayout()
+        {
+            if (BitConverter.ToUInt16(resMeta, 0) != 0x000A || BitConverter.ToUInt16(resMeta, 2) != 0x5B06)
+            {
+                throw new InvalidDataException(string.Format("ShaderBlockDepot: unexpected ResMeta header {0:X4}/{1:X4} (expected 000A/5B06)",
+                    BitConverter.ToUInt16(resMeta, 0), BitConverter.ToUInt16(resMeta, 2)));
+            }
+            if (originalDataSize < sbResources.Count * 0x10 || originalRelocSize < 0 || (originalRelocSize % 4) != 0
+                || (long)originalDataSize + originalRelocSize != originalData.Length)
+            {
+                throw new InvalidDataException(string.Format("ShaderBlockDepot: ResMeta sizes ({0} data + {1} relocations) do not match the {2} bytes read",
+                    originalDataSize, originalRelocSize, originalData.Length));
+            }
+
+            List<int> relocTable = new List<int>();
+            for (int i = 0; i < originalRelocSize / 4; i++)
+            {
+                relocTable.Add(BitConverter.ToInt32(originalData, originalDataSize + (i * 4)));
+            }
+
+            List<ShaderBlockResource> originalBlocks = ReadOriginalBlocks();
+
+            using (NativeWriter writer = new NativeWriter(new MemoryStream()))
+            {
+                writer.Write(originalData, 0, originalDataSize);
+
+                for (int i = 0; i < sbResources.Count; i++)
+                {
+                    ShaderBlockResource resource = sbResources[i];
+                    if (resource is UnknownShaderBlockResource)
+                    {
+                        continue;
+                    }
+                    if (BytesEqual(SerializeBlock(resource), SerializeBlock(originalBlocks[i])))
+                    {
+                        continue;
+                    }
+
+                    writer.WritePadding(0x10);
+                    resource.Save(writer, relocTable, out long offset);
+                    long endPos = writer.Position;
+
+                    // offset table entry is already in the reloc table (was a pointer in the original data)
+                    writer.Position = i * 0x10;
+                    writer.Write(offset);
+                    writer.Write(GetBlockType(resource));
+                    writer.Position = endPos;
+                }
+                writer.WritePadding(0x10);
+
+                uint dataSize = (uint)writer.Length;
+                for (int i = 0; i < relocTable.Count; i++)
+                {
+                    writer.Write(relocTable[i]);
+                }
+
+                byte[] meta = (byte[])resMeta.Clone();
+                Array.Copy(BitConverter.GetBytes(dataSize), 0, meta, 4, 4);
+                Array.Copy(BitConverter.GetBytes((uint)(relocTable.Count * 4)), 0, meta, 8, 4);
+                Array.Copy(BitConverter.GetBytes((uint)sbResources.Count), 0, meta, 12, 4);
+                resMeta = meta;
+                if (addedEntry != null)
+                {
+                    addedEntry.ResMeta = meta;
+                }
+
+                return writer.ToByteArray();
+            }
+        }
+
+        // parses a fresh unmodified copy of the blocks from the original data
+        private List<ShaderBlockResource> ReadOriginalBlocks()
+        {
+            List<ShaderBlockResource> blocks = new List<ShaderBlockResource>();
+            List<long> offsets = new List<long>();
+
+            using (NativeReader reader = new NativeReader(new MemoryStream(originalData)))
+            {
+                for (int i = 0; i < sbResources.Count; i++)
+                {
+                    offsets.Add(reader.ReadLong());
+                    blocks.Add(CreateBlock(reader.ReadLong()));
+                }
+                for (int i = 0; i < blocks.Count; i++)
+                {
+                    reader.Position = offsets[i];
+                    blocks[i].Read(reader, blocks);
+                    blocks[i].Index = i;
+                }
+            }
+
+            return blocks;
+        }
+
+        // serializes a single block into its own buffer (always at the same position) so two blocks can be compared
+        private static byte[] SerializeBlock(ShaderBlockResource resource)
+        {
+            using (NativeWriter writer = new NativeWriter(new MemoryStream()))
+            {
+                writer.Write(GetBlockType(resource));
+                resource.Save(writer, new List<int>(), out long _);
+                return writer.ToByteArray();
+            }
+        }
+
+        private static bool BytesEqual(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length)
+            {
+                return false;
+            }
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static ShaderBlockResource CreateBlock(long type)
+        {
+            switch (type)
+            {
+                case 0: return new ShaderBlockEntry();
+                case 1: return new ShaderPersistentParamDbBlock();
+                case 2: return new ShaderStaticParamDbBlock();
+                case 3: return new MeshParamDbBlock();
+                case 4: return new ShaderBlockMeshVariationEntry();
+                default: return new UnknownShaderBlockResource(type);
+            }
+        }
+
+        private static long GetBlockType(ShaderBlockResource resource)
+        {
+            // order matters, ShaderBlockEntry derives from ShaderStaticParamDbBlock
+            if (resource is ShaderBlockEntry) return 0;
+            if (resource is ShaderPersistentParamDbBlock) return 1;
+            if (resource is ShaderStaticParamDbBlock) return 2;
+            if (resource is MeshParamDbBlock) return 3;
+            if (resource is ShaderBlockMeshVariationEntry) return 4;
+            throw new InvalidOperationException("Unknown shader block resource " + resource.GetType().Name);
         }
     }
 
