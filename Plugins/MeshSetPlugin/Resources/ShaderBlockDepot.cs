@@ -159,11 +159,14 @@ namespace MeshSetPlugin.Resources
             IsModified = false;
         }
 
-        internal virtual void Save(NativeWriter writer, List<int> relocTable, out long startOffset)
+        internal virtual void PreProcess(MeshContainer container)
+        {}
+
+        internal virtual void Save(NativeWriter writer, MeshContainer container)
         {
-            startOffset = writer.Position;
+            container.AddOffset("DEPOT", this, writer);
+
             writer.Write(Hash);
-            relocTable.Add((int)writer.Position);
         }
 
         public virtual void ChangeHash(uint value)
@@ -173,6 +176,117 @@ namespace MeshSetPlugin.Resources
 
         public virtual void CalculateHash()
         {
+        }
+    }
+
+    public class ShaderParameter
+    {
+        public string Name { get; set; }
+        public long Count { get; set; }
+
+        public ShaderParameter(NativeReader reader)
+        {
+            long offset = reader.ReadLong();
+            Count = reader.ReadLong();
+            reader.Position = offset;
+            Name = reader.ReadNullTerminatedString();
+        }
+
+        public void PreProcess(MeshContainer container)
+        {
+            container.AddString(Name, Name);
+        }
+
+        public void Save(NativeWriter writer, MeshContainer container)
+        {
+            container.WriteRelocPtr("STR", Name, writer);
+            writer.Write(Count);
+        }
+    }
+
+    public class ShaderParameterList
+    {
+        public List<ShaderParameter> Parameters { get; }
+        public uint Hash { get; set; }
+        
+        public ShaderParameterList(NativeReader reader)
+        {
+            long offset = reader.ReadLong();
+            int count = reader.ReadInt();
+            Hash = reader.ReadUInt();
+            Parameters = new List<ShaderParameter>();
+            for (int i = 0; i < count; i++)
+            {
+                reader.Position = offset + i * 16;
+                Parameters.Add(new ShaderParameter(reader));
+            }
+        }
+
+        public void PreProcess(MeshContainer container)
+        {
+            foreach (ShaderParameter param in Parameters)
+            {
+                param.PreProcess(container);
+            }
+            container.AddRelocPtr("PARAMS", Parameters);
+        }
+
+        public void Save(NativeWriter writer, MeshContainer container)
+        {
+            container.AddOffset("PARAMS", Parameters, writer);
+            foreach (ShaderParameter param in Parameters)
+            {
+                param.Save(writer, container);
+            }
+
+            writer.WritePadding(0x08);
+
+            container.AddOffset("PARAMLIST", this, writer);
+
+            container.WriteRelocPtr("PARAMS", Parameters, writer);
+            writer.Write(Parameters.Count);
+            writer.Write(Hash);
+        }
+    }
+
+    public class ShaderParameterBlock: ShaderBlockResource
+    {
+        public ShaderParameterList ParameterList { get; set; }
+        public int Index1 { get; set; }
+        public int Index2 {get; set; }
+
+        public override void Read(NativeReader reader, List<ShaderBlockResource> shaderBlockEntries)
+        {
+            long offset = reader.ReadLong();
+            base.Read(reader, shaderBlockEntries);
+            Index1 = reader.ReadInt();
+            Index2 = reader.ReadInt();
+
+            reader.Position = offset;
+            ParameterList = new ShaderParameterList(reader);
+        }
+
+        internal override void PreProcess(MeshContainer container)
+        {
+            ParameterList.PreProcess(container);
+            container.AddRelocPtr("PARAMLIST", ParameterList);
+        }
+
+        internal override void Save(NativeWriter writer, MeshContainer container)
+        {
+
+            ParameterList.Save(writer, container);
+            writer.WritePadding(0x08);
+
+            container.WriteRelocPtr("PARAMLIST", ParameterList, writer);
+            base.Save(writer, container);
+            writer.Write(Index1);
+            writer.Write(Index2);
+
+            // fix offset
+            writer.Position -= 0x18;
+            container.AddOffset("DEPOT", this, writer);
+            writer.Position += 0x18;
         }
     }
 
@@ -199,9 +313,14 @@ namespace MeshSetPlugin.Resources
             }
         }
 
-        internal override void Save(NativeWriter writer, List<int> relocTable, out long startOffset)
+        internal override void PreProcess(MeshContainer container)
         {
-            long offset = writer.Position;
+            container.AddRelocPtr("RESOURCES", Resources);
+        }
+
+        internal override void Save(NativeWriter writer, MeshContainer container)
+        {
+            container.AddOffset("RESOURCES", Resources, writer);
 
             for (int i = 0; i < Resources.Count; i++)
             {
@@ -210,9 +329,9 @@ namespace MeshSetPlugin.Resources
 
             writer.WritePadding(0x08);
 
-            base.Save(writer, relocTable, out startOffset);
+            base.Save(writer, container);
 
-            writer.Write(offset);
+            container.WriteRelocPtr("RESOURCES", Resources, writer);
             writer.Write((long)Resources.Count);
         }
 
@@ -296,8 +415,14 @@ namespace MeshSetPlugin.Resources
             Parameters.Add(new ParameterEntry(name, value));
         }
 
-        internal override void Save(NativeWriter writer, List<int> relocTable, out long startOffset)
+        internal override void PreProcess(MeshContainer container)
         {
+            container.AddRelocPtr("PARAMETERS", Parameters);
+        }
+
+        internal override void Save(NativeWriter writer, MeshContainer container)
+        {
+            container.AddOffset("PARAMETERS", Parameters, writer);
             long offset = writer.Position;
 
             writer.Write(Parameters.Count);
@@ -309,9 +434,9 @@ namespace MeshSetPlugin.Resources
             long size = (writer.Position - offset);
             writer.WritePadding(0x08);
 
-            base.Save(writer, relocTable, out startOffset);
+            base.Save(writer, container);
 
-            writer.Write(offset);
+            container.WriteRelocPtr("PARAMETERS", Parameters, writer);
             writer.Write(size);
         }
     }
@@ -376,8 +501,14 @@ namespace MeshSetPlugin.Resources
             Parameters.Add(new ParameterEntry(name, value));
         }
 
-        internal override void Save(NativeWriter writer, List<int> relocTable, out long startOffset)
+        internal override void PreProcess(MeshContainer container)
         {
+            container.AddRelocPtr("PARAMETERS", Parameters);
+        }
+
+        internal override void Save(NativeWriter writer, MeshContainer container)
+        {
+            container.AddOffset("PARAMETERS", Parameters, writer);
             long offset = writer.Position;
 
             writer.Write(Parameters.Count);
@@ -389,9 +520,9 @@ namespace MeshSetPlugin.Resources
             int size = (int)(writer.Position - offset);
             writer.WritePadding(0x08);
 
-            base.Save(writer, relocTable, out startOffset);
+            base.Save(writer, container);
 
-            writer.Write(offset);
+            container.WriteRelocPtr("PARAMETERS", Parameters, writer);
             writer.Write(size);
             writer.Write(LodIndex);
             writer.Write(MeshAssetGuid);
@@ -423,9 +554,14 @@ namespace MeshSetPlugin.Resources
             }
         }
 
-        internal override void Save(NativeWriter writer, List<int> relocTable, out long startOffset)
+        internal override void PreProcess(MeshContainer container)
         {
-            long offset = writer.Position;
+            container.AddRelocPtr("RVMSHADERREFS", RvmShaderRefGuids);
+        }
+
+        internal override void Save(NativeWriter writer, MeshContainer container)
+        {
+            container.AddOffset("RVMSHADERREFS", RvmShaderRefGuids, writer);
 
             for (int i = 0; i < RvmShaderRefGuids.Count; i++)
             {
@@ -435,9 +571,9 @@ namespace MeshSetPlugin.Resources
 
             writer.WritePadding(0x08);
 
-            base.Save(writer, relocTable, out startOffset);
+            base.Save(writer, container);
 
-            writer.Write(offset);
+            container.WriteRelocPtr("RVMSHADERREFS", RvmShaderRefGuids, writer);
             writer.Write((long)RvmShaderRefGuids.Count);
         }
 
@@ -742,6 +878,7 @@ namespace MeshSetPlugin.Resources
                     case 2: bde = new ShaderStaticParamDbBlock(); break;
                     case 3: bde = new MeshParamDbBlock(); break;
                     case 4: bde = new ShaderBlockMeshVariationEntry(); break;
+                    case 5: bde = new ShaderParameterBlock(); break;
                 }
 
                 sbResources.Add(bde);
@@ -816,30 +953,18 @@ namespace MeshSetPlugin.Resources
 
         public byte[] ToBytes()
         {
+            MeshContainer container = new MeshContainer();
+            foreach (var resource in sbResources)
+            {
+                resource.PreProcess(container);
+            }
+
             using (NativeWriter writer = new NativeWriter(new MemoryStream()))
             {
                 for (int i = 0; i < sbResources.Count; i++)
                 {
-                    writer.Write((long)0);
-                    writer.Write((long)0);
-                }
-
-                List<long> offsets = new List<long>();
-                List<int> relocTable = new List<int>();
-
-                for (int i = 0; i < sbResources.Count; i++)
-                {
-                    sbResources[i].Save(writer, relocTable, out long offset);
-                    offsets.Add(offset);
-
-                    relocTable.Add(i * 0x10);
-                }
-                writer.WritePadding(0x10);
-
-                writer.Position = 0;
-                for (int i = 0; i < offsets.Count; i++)
-                {
-                    writer.Write(offsets[i]);
+                    container.AddRelocPtr("DEPOT", sbResources[i]);
+                    container.WriteRelocPtr("DEPOT", sbResources[i], writer);
                     if (sbResources[i] is ShaderBlockEntry)
                     {
                         writer.Write((long)0);
@@ -860,7 +985,24 @@ namespace MeshSetPlugin.Resources
                     {
                         writer.Write((long)4);
                     }
+                    else if (sbResources[i] is ShaderParameterBlock)
+                    {
+                        writer.Write((long)5);
+                    }
                 }
+
+                for (int i = 0; i < sbResources.Count; i++)
+                {
+                    sbResources[i].Save(writer, container);
+                }
+                writer.WritePadding(0x10);
+
+                container.WriteStrings(writer);
+
+                long offset = writer.Position;
+
+                container.FixupRelocPtrs(writer);
+                container.WriteRelocTable(writer);
 
                 unsafe
                 {
@@ -878,16 +1020,10 @@ namespace MeshSetPlugin.Resources
                             throw new Exception("unk");
                         }
 
-                        *(uint*)(ptr + 4) = (uint)writer.Length;
-                        *(uint*)(ptr + 8) = (uint)(relocTable.Count * 4);
+                        *(uint*)(ptr + 4) = (uint)offset;
+                        *(uint*)(ptr + 8) = (uint)(writer.Position - offset);
                         *(uint*)(ptr + 12) = (uint)sbResources.Count;
                     }
-                }
-
-                writer.Position = writer.Length;
-                for (int i = 0; i < relocTable.Count; i++)
-                {
-                    writer.Write(relocTable[i]);
                 }
 
                 return writer.ToByteArray();
@@ -949,28 +1085,19 @@ namespace MeshSetPlugin.Resources
         {
             base.SaveInternal(writer);
 
+            MeshContainer container = new MeshContainer();
+            foreach (var resource in resources)
+            {
+                resource.PreProcess(container);
+            }
+
             writer.Write(hashes.Count);
             writer.WritePadding(0x10);
 
             for (int i = 0; i < hashes.Count; i++)
             {
-                writer.Write((long)0);
-                writer.Write((long)0);
-            }
-
-            List<long> offsets = new List<long>();
-            List<int> relocTable = new List<int>();
-
-            for (int i = 0; i < hashes.Count; i++)
-            {
-                resources[i].Save(writer, relocTable, out long offset);
-                offsets.Add(offset);
-            }
-
-            writer.Position = 0x10;
-            for (int i = 0; i < hashes.Count; i++)
-            {
-                writer.Write(offsets[i]);
+                container.AddRelocPtr("DEPOT", resources[i]);
+                container.WriteRelocPtr("DEPOT", resources[i], writer);
                 if (resources[i] is ShaderBlockEntry)
                 {
                     writer.Write((long)0);
@@ -991,7 +1118,21 @@ namespace MeshSetPlugin.Resources
                 {
                     writer.Write((long)4);
                 }
+                else if (resources[i] is ShaderParameterBlock)
+                {
+                    writer.Write((long)5);
+                }
             }
+
+            for (int i = 0; i < hashes.Count; i++)
+            {
+                resources[i].Save(writer, container);
+            }
+            writer.WritePadding(0x10);
+
+            container.WriteStrings(writer);
+
+            container.FixupRelocPtrs(writer);
         }
 
         public override void ReadInternal(NativeReader reader)
@@ -1014,6 +1155,7 @@ namespace MeshSetPlugin.Resources
                     case 2: bde = new ShaderStaticParamDbBlock(); break;
                     case 3: bde = new MeshParamDbBlock(); break;
                     case 4: bde = new ShaderBlockMeshVariationEntry(); break;
+                    case 5: bde = new ShaderParameterBlock(); break;
                 }
 
                 resources.Add(bde);
