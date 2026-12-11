@@ -28,7 +28,7 @@ namespace Frosty.ModSupport
 
     public enum LinkTestStatus
     {
-        OK,
+        Ok,
         PrivilegeNotHeld,
         FolderAccessDenied,
         Error
@@ -38,7 +38,7 @@ namespace Frosty.ModSupport
     {
         public LinkTestStatus Status { get; set; }
         public string Message { get; set; }
-        public bool Succeeded => Status == LinkTestStatus.OK;
+        public bool Succeeded => Status == LinkTestStatus.Ok;
     }
 
     public partial class FrostyModExecutor
@@ -95,7 +95,7 @@ namespace Frosty.ModSupport
                 catch (IOException ex)
                 {
                     ShowExceptionBoxOnUIThread(ex, "Link Test Failed - Frosty Toolsuite");
-                    App.Logger.Log($"Failed to write to \"{modDataParent}\" (0x{ex.HResult:X8}):\r\n{ex}");
+                    App.Logger.LogError($"Failed to write to \"{modDataParent}\" (0x{ex.HResult:X8}):\r\n{ex}");
                     return new LinkTestResult
                     {
                         Status = LinkTestStatus.Error,
@@ -104,7 +104,7 @@ namespace Frosty.ModSupport
                 }
 
                 if (mode == LinkMode.Skip)
-                    return new LinkTestResult { Status = LinkTestStatus.OK };
+                    return new LinkTestResult { Status = LinkTestStatus.Ok };
 
                 string sampleDir = Directory.Exists(Path.Combine(gameRoot, "Data"))
                     ? Path.Combine(gameRoot, "Data")
@@ -148,7 +148,7 @@ namespace Frosty.ModSupport
                         return CreateTestError(err, modDataParent, mode, isDirectory: false);
                 }
 
-                return new LinkTestResult { Status = LinkTestStatus.OK };
+                return new LinkTestResult { Status = LinkTestStatus.Ok };
             }
             finally
             {
@@ -362,19 +362,22 @@ namespace Frosty.ModSupport
                         return Tuple.Create(false, "Failed to launch icacls.exe.");
                     proc.WaitForExit();
                     if (proc.ExitCode == 0)
+                    {
+                        App.Logger.Log($"Successfully grant {currentUser.Value} access to {normGameRoot}");
                         return Tuple.Create(true, "Folder permissions updated.");
+                    }
                     return Tuple.Create(false, $"icacls.exe exited with code {proc.ExitCode}.");
                 }
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
-                App.Logger.Log($"Folder permission UAC prompt was cancelled or timed out (0x{ex.HResult:X8}):\r\n{ex}");
+                App.Logger.LogWarning($"Folder permission UAC prompt was cancelled or timed out (0x{ex.HResult:X8}):\r\n{ex}");
                 return Tuple.Create(false, "UAC prompt was cancelled or timed out. Please try again.");
             }
             catch (Exception ex)
             {
                 ShowExceptionBoxOnUIThread(ex, "Failed to update folder permissions - Frosty Toolsuite");
-                App.Logger.Log($"Failed to update folder permissions (0x{ex.HResult:X8}):\r\n{ex}");
+                App.Logger.LogError($"Failed to update folder permissions (0x{ex.HResult:X8}):\r\n{ex}");
                 return Tuple.Create(false, $"Failed to update folder permissions (0x{ex.HResult:X8}): {ex.Message}");
             }
         }
@@ -412,14 +415,14 @@ namespace Frosty.ModSupport
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
-                App.Logger.Log($"Restart as Administrator UAC prompt was cancelled or timed out (0x{ex.HResult:X8}):\r\n{ex}");
+                App.Logger.LogWarning($"Restart as Administrator UAC prompt was cancelled or timed out (0x{ex.HResult:X8}):\r\n{ex}");
                 errorMessage = "UAC prompt was cancelled or timed out. Please try again.";
                 return false;
             }
             catch (Exception ex)
             {
                 ShowExceptionBoxOnUIThread(ex, "Failed to restart as Administrator - Frosty Toolsuite");
-                App.Logger.Log($"Failed to restart as Administrator (0x{ex.HResult:X8}):\r\n{ex}");
+                App.Logger.LogError($"Failed to restart as Administrator (0x{ex.HResult:X8}):\r\n{ex}");
                 errorMessage = $"Failed to restart as Administrator (0x{ex.HResult:X8}): {ex.Message}";
                 return false;
             }
@@ -432,14 +435,14 @@ namespace Frosty.ModSupport
             if (!File.Exists(helperPath))
             {
                 errorMessage = $"FrostyModHelper.exe not found at: {helperPath}";
-                App.Logger.Log(errorMessage);
+                App.Logger.LogError(errorMessage);
                 return null;
             }
 
             ElevatedLinkSession session = new ElevatedLinkSession();
             if (!session.Start(helperPath, gameBasePath, cancelToken, out errorMessage))
             {
-                App.Logger.Log(errorMessage ?? "Failed to start elevated FrostyModHelper.");
+                App.Logger.LogError(errorMessage ?? "Failed to start elevated FrostyModHelper.");
                 session.Dispose();
                 return null;
             }
@@ -558,12 +561,12 @@ namespace Frosty.ModSupport
 
         private static bool HandleLinkExecutionFailure(int err, LinkMode mode, string dest, string src)
         {
-            App.Logger.Log($"Failed to create {mode} '{dest}' -> '{src}' (Win32 error {err}).");
+            App.Logger.LogError($"Failed to create {mode} '{dest}' -> '{src}' (Win32 Error {err}).");
 
             if (err == NativeLink.ERROR_TOO_MANY_LINKS)
             {
                 FrostyMessageBox.Show(
-                    "Reached the NTFS hard link limit (1023 links per file).\r\n\r\nPlease delete unused ModData packs in Manage ModData, or switch File Link Type to Symbolic Link in Options.",
+                    "Reached the file system's maximum hard link limit per file (Win32 Error 1142).\r\nPlease delete unused ModData or try switch File Link Type to Symbolic Link in Options.",
                     "Frosty Toolsuite");
             }
             return false;
@@ -633,14 +636,14 @@ namespace Frosty.ModSupport
                 }
                 catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
                 {
-                    App.Logger.Log($"FrostyModHelper UAC prompt was cancelled or timed out (0x{ex.HResult:X8}):\r\n{ex}");
+                    App.Logger.LogWarning($"FrostyModHelper UAC prompt was cancelled or timed out (0x{ex.HResult:X8}):\r\n{ex}");
                     errorMessage = "UAC prompt was cancelled or timed out. Please try again.";
                     return false;
                 }
                 catch (Exception ex)
                 {
                     ShowExceptionBoxOnUIThread(ex, "Failed to start FrostyModHelper - Frosty Toolsuite");
-                    App.Logger.Log($"Failed to start FrostyModHelper (0x{ex.HResult:X8}):\r\n{ex}");
+                    App.Logger.LogError($"Failed to start FrostyModHelper (0x{ex.HResult:X8}):\r\n{ex}");
                     errorMessage = $"Failed to start FrostyModHelper (0x{ex.HResult:X8}): {ex.Message}";
                     return false;
                 }
@@ -673,13 +676,15 @@ namespace Frosty.ModSupport
                     return false;
                 }
 
-                // Mutual peer identity verification: connected client MUST be the exact helper we spawned
+                // Mutual peer identity verification
                 if (!NativeLink.TryGetPipeClientPid(pipeServer.SafePipeHandle, out uint clientPid) || clientPid != (uint)helperProcess.Id)
                 {
                     errorMessage = "FrostyModHelper pipe identity check failed.";
                     return false;
                 }
 
+                App.Logger.Log("Successfully connected to FrostyModHelper (PID: {0}).", clientPid);
+                
                 return true;
             }
 
