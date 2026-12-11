@@ -25,14 +25,14 @@
                 <RowDefinition Height="30"/>
             </Grid.RowDefinitions>
 
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4">
-                <TextBlock Foreground="{StaticResource FontColor}" TextAlignment="Center">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40">
+                <TextBlock Foreground="{StaticResource FontColor}" TextAlignment="Center" Margin="10" TextWrapping="WrapWithOverflow">
                     <TextBlock.Text>
                         <Binding Path="ProfileName" RelativeSource="{RelativeSource AncestorType={x:Type local:SdkUpdateWindow}}" StringFormat="The SDK for profile '{0}' is out of date"/>
                     </TextBlock.Text>
                 </TextBlock>
-                <TextBlock Text=""/>
-                <TextBlock Text="Please launch the game via Origin, then click Next to begin the process of updating the SDK" Foreground="{StaticResource FontColor}" TextWrapping="Wrap" TextAlignment="Center"/>
+                <TextBlock Margin="10" Text="Please launch the game, and click Next to begin updating SDK." Foreground="{StaticResource FontColor}" TextWrapping="WrapWithOverflow" TextAlignment="Center"/>
+                <TextBlock Margin="10" Text="This feature need to read game process's memory, which does not support anti cheat protected game processes." Foreground="{StaticResource FontColor}" TextWrapping="WrapWithOverflow" TextAlignment="Center"/>
             </StackPanel>
 
             <Grid Grid.Row="1" Margin="4">
@@ -41,8 +41,8 @@
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
 
-                <!--<Button Grid.Column="0" x:Name="quitButton" Content="Quit" Width="50" Height="22" HorizontalAlignment="Left" />-->
-                <Button Grid.Column="1" x:Name="nextButton" Content="Next" Width="50" Height="22" HorizontalAlignment="Right" Click="NextButton_Click" />
+                <Button Grid.Column="0" x:Name="quitButton" Content="Skip" Width="Auto" Height="22" Padding="5, 0" HorizontalAlignment="Left" Click="QuitButton_OnClick"/>
+                <Button Grid.Column="1" x:Name="nextButton" Content="Next" Width="Auto" Height="22" Padding="5, 0" HorizontalAlignment="Right" Click="NextButton_Click" />
             </Grid>
         </Grid>
         <Grid x:Name="pageTwo" Background="{StaticResource ListBackground}" Visibility="Collapsed">
@@ -92,7 +92,7 @@
             </StackPanel>
 
             <TextBlock x:Name="failMessage" Text="" Foreground="{StaticResource FontColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 40"/>
-            <TextBlock x:Name="successMessage" Text="SDK was successfully created. Click finish to restart the Frosty Editor" Foreground="{StaticResource FontColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 40" Visibility="Collapsed"/>
+            <TextBlock x:Name="successMessage" Text="SDK created successfully, a manual restart is required to take effect. Click Finish to close Frosty." Foreground="{StaticResource FontColor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0 0 0 40" Visibility="Collapsed"/>
             
             <Grid Grid.Row="1" Margin="4">
                 <Grid.ColumnDefinitions>
@@ -100,8 +100,8 @@
                     <ColumnDefinition/>
                 </Grid.ColumnDefinitions>
 
-                <!--<Button Grid.Column="0" x:Name="quitButton" Content="Quit" Width="50" Height="22" HorizontalAlignment="Left" />-->
-                <Button Grid.Column="1" x:Name="finishButton" Content="Finish" Width="50" Height="22" HorizontalAlignment="Right" Click="FinishButton_Click" IsEnabled="False" />
+                <Button Grid.Column="0" x:Name="cancelButton" Content="Cancel and Skip" Width="Auto" Height="22" Padding="5, 0" HorizontalAlignment="Left" Click="QuitButton_OnClick"/>
+                <Button Grid.Column="1" x:Name="finishButton" Content="Finish" Width="Auto" Height="22" Padding="5, 0" HorizontalAlignment="Right" Click="FinishButton_Click" IsEnabled="False" />
             </Grid>
         </Grid>
     </Grid>
