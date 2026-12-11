@@ -2307,9 +2307,9 @@ namespace Frosty.ModSupport
         {
             FileInfo baseFi = new FileInfo(source);
 
-            if (!baseFi.Exists)
+            if (source.StartsWith("ThirdParty", StringComparison.OrdinalIgnoreCase) && !baseFi.Exists)
             {
-                App.Logger.LogWarning($"Skipped copying \"{source}\" because the file does not exist.");
+                App.Logger.LogWarning($"Skipped copying support file \"{source}\" because the file does not exist.");
                 return;
             }
             
