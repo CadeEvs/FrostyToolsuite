@@ -267,6 +267,9 @@
     <Compile Include="Windows\FrostyTaskWindow.xaml.cs">
       <DependentUpon>FrostyTaskWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Windows\LinkPermissionWindow.xaml.cs">
+      <DependentUpon>LinkPermissionWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Windows\RenameInstanceWindow.xaml.cs">
       <DependentUpon>RenameInstanceWindow.xaml</DependentUpon>
     </Compile>
@@ -313,6 +316,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Windows\FrostyTaskWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Windows\LinkPermissionWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -420,6 +427,9 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Images\Assets\StatFileType.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Images\Play.png" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

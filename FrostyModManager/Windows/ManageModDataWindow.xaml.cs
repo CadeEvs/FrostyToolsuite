@@ -10,6 +10,7 @@ using Frosty.Core;
 using Frosty.Core.Controls;
 using Frosty.Core.Windows;
 using Frosty.ModSupport;
+using FrostyModHelper;
 using FrostySdk;
 using IWshRuntimeLibrary;
 
@@ -103,14 +104,14 @@ namespace FrostyModManager
             {
                 try
                 {
-                    Directory.Delete(selectedPack.Path, true);
+                    // .NET Framework 4.8 cannot delete a directory with Hard Links
+                    NativeLink.SafeDeleteDirectory(selectedPack.Path);
                     listPacks();
                 }
-                catch (IOException)
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
-                    System.Threading.Tasks.Task.Run(() => {
-                        FrostyMessageBox.Show("Error deleting Pack!\nTry running Frosty as Administrator.", "Frosty Mod Manager", MessageBoxButton.OK);
-                    });
+                    FrostyExceptionBox.Show(ex, "Error Deleting Pack - Frosty Mod Manager");
+                    App.Logger.Log($"Error deleting Pack (0x{ex.HResult:X8}):\r\n{ex}");
                 }
             }
         }
@@ -129,6 +130,13 @@ namespace FrostyModManager
         /// </summary>
         private void launchModData_Click(object sender, RoutedEventArgs e)
         {
+            Enum.TryParse(Config.Get<string>("LaunchMode", "Auto", ConfigScope.Game), true, out GameLaunchMode launchMode);
+            if (launchMode == GameLaunchMode.Skip)
+            {
+                FrostyMessageBox.Show("Launch Mode is currently set to \"Skip\".\r\nPlease select a launch mode in Options before launching.", "Frosty Mod Manager", MessageBoxButton.OK);
+                return;
+            }
+
             // setup ability to cancel the process
             CancellationTokenSource cancelToken = new CancellationTokenSource();
 
@@ -148,7 +156,9 @@ namespace FrostyModManager
                         foreach (var executionAction in App.PluginManager.ExecutionActions)
                             executionAction.PreLaunchAction(task.TaskLogger, PluginManagerType.ModManager, cancelToken.Token);
 
-                        FrostyModExecutor.LaunchGame(Config.Get<string>("GamePath", "", ConfigScope.Game, ProfilesLibrary.ProfileName) + "\\", modDirName, modDataPath, Config.Get<string>("CommandLineArgs", "", ConfigScope.Game));
+                        bool launched = GameLauncher.Launch(Config.Get<string>("GamePath", "", ConfigScope.Game, ProfilesLibrary.ProfileName) + "\\", modDirName, modDataPath, Config.Get<string>("CommandLineArgs", "", ConfigScope.Game), launchMode);
+                        if (!launched)
+                            retCode = -1;
 
                         foreach (var executionAction in App.PluginManager.ExecutionActions)
                             executionAction.PostLaunchAction(task.TaskLogger, PluginManagerType.ModManager, cancelToken.Token);
@@ -163,7 +173,9 @@ namespace FrostyModManager
                     }
                     catch (Exception ex)
                     {
-                        App.Logger.Log("Error Launching Game: " + ex);
+                        if (Application.Current != null)
+                            Application.Current.Dispatcher.Invoke(() => FrostyExceptionBox.Show(ex, "Error Launching Game - Frosty Mod Manager"));
+                        App.Logger.Log($"Error Launching Game (0x{ex.HResult:X8}):\r\n{ex}");
                         retCode = -1;
                     }
 
@@ -197,15 +209,29 @@ namespace FrostyModManager
         /// </summary>
         private void createShortcutToModData_Click(object sender, RoutedEventArgs e)
         {
+            Enum.TryParse(Config.Get<string>("LaunchMode", "Auto", ConfigScope.Game), true, out GameLaunchMode launchMode);
+            if (launchMode == GameLaunchMode.Skip)
+            {
+                FrostyMessageBox.Show("Launch Mode is currently set to \"Skip\".\r\nPlease select a launch mode in Options before creating a shortcut.", "Frosty Mod Manager", MessageBoxButton.OK);
+                return;
+            }
+
             Pack selectedPack = ((Button)sender).DataContext as Pack;
             string basePath = Config.Get<string>("GamePath", "", ConfigScope.Game, ProfilesLibrary.ProfileName) + '\\';
             string modDirName = "ModData\\" + selectedPack.Name;
             string modDataPath = getModDataPath() + $"\\{selectedPack.Name}\\";
             string additionalArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game);
-            
+
+            GameLaunchMode effectiveMode = GameLauncher.ResolveEffectiveLaunchMode(basePath, launchMode);
             string steamAppIdPath = $"{basePath}steam_appid.txt";
-            if (System.IO.File.Exists(steamAppIdPath))
+            if (effectiveMode == GameLaunchMode.Steam)
             {
+                if (!System.IO.File.Exists(steamAppIdPath))
+                {
+                    FrostyMessageBox.Show("Unable to create a Steam shortcut because steam_appid.txt was not found in the game directory.\r\nPlease select another Launch Mode in Options.", "Frosty Mod Manager", MessageBoxButton.OK);
+                    return;
+                }
+
                 FrostySaveFileDialog dialog = new FrostySaveFileDialog("Create Shortcut", "Steam Shortcut|*.url", "Shortcut", $"{ProfilesLibrary.DisplayName}_{selectedPack.Name}")
                 {
                     InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop)

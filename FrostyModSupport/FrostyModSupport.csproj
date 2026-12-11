@@ -81,6 +81,8 @@
     <Compile Include="Actions\HeatBundle.cs" />
     <Compile Include="FrostyLegacy.cs" />
     <Compile Include="FrostyModExecutor.cs" />
+    <Compile Include="FrostyModExecutor.Link.cs" />
+    <Compile Include="GameLauncher.cs" />
     <Compile Include="Actions\FifaBundle.cs" />
     <Compile Include="Actions\ManifestBundle.cs" />
     <Compile Include="Actions\Standard.cs" />
@@ -106,6 +108,11 @@
       <Project>{93fb4a0c-df89-4169-80b5-c4e2277ff7a0}</Project>
       <Name>FrostySdk</Name>
       <Private>False</Private>
+    </ProjectReference>
+    <ProjectReference Include="..\FrostyModHelper\FrostyModHelper.csproj">
+      <Project>{8790588b-cf7b-5e49-c71e-361d120e3902}</Project>
+      <Name>FrostyModHelper</Name>
+      <Private>True</Private>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>

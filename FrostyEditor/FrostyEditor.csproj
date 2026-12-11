@@ -229,6 +229,10 @@
       <Project>{e703b059-36f3-4ebf-8f86-32561bc47dcb}</Project>
       <Name>FrostyModSupport</Name>
     </ProjectReference>
+    <ProjectReference Include="..\FrostyModHelper\FrostyModHelper.csproj">
+      <Project>{8790588b-cf7b-5e49-c71e-361d120e3902}</Project>
+      <Name>FrostyModHelper</Name>
+    </ProjectReference>
     <ProjectReference Include="..\FrostyPlugin\FrostyCore.csproj">
       <Project>{d86d23d9-db93-4d4e-b383-5022f759aba8}</Project>
       <Name>FrostyCore</Name>

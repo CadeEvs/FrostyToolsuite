@@ -31,6 +31,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using System.Threading.Tasks;
 using System.Media;
+using FrostyModHelper;
 
 namespace FrostyModManager
 {
@@ -535,7 +536,8 @@ namespace FrostyModManager
 
                 DirectoryInfo di = new DirectoryInfo(fs.BasePath + "ModData\\" + selectedPack.Name);
                 if (di.Exists)
-                    di.Delete(true);
+                    NativeLink.SafeDeleteDirectory(di.FullName);
+                // .NET Framework 4.8 cannot delete a directory with Hard Links
 
 
                 packsComboBox.Items.Refresh();
@@ -740,7 +742,7 @@ namespace FrostyModManager
 
             }, showCancelButton: true, cancelCallback: (task) => cancelToken.Cancel());
 
-            if (retCode != -1)
+            if (retCode == 0)
                 WindowState = WindowState.Minimized;
 
             // kill the application if launched from the command line

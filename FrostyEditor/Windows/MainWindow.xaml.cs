@@ -399,7 +399,7 @@ namespace FrostyEditor
             DirectoryInfo modDirectory = new DirectoryInfo($"Mods/{ProfilesLibrary.ProfileName}");
             foreach (string modPath in Directory.EnumerateFiles($"Mods/{ProfilesLibrary.ProfileName}/", "*.fbmod", SearchOption.AllDirectories))
             {
-                if (Path.GetFileName(modPath).Contains("EditorMod"))
+                if (Path.GetFileName(modPath).StartsWith("EditorMod"))
                 {
                     File.Delete(modPath);
                 }
@@ -409,15 +409,15 @@ namespace FrostyEditor
                 }
             }
             
-            Random r = new Random();
-            string editorModName = $"EditorMod_{r.Next(1000, 9999):D4}.fbmod";
+            string editorModId = Guid.NewGuid().ToString("N");
+            string editorModName = $"EditorMod_{editorModId}.fbmod";
             
             // create temporary editor mod
-            ModSettings editorSettings = new ModSettings { Title = editorModName, Author = "Frosty Editor", Version = App.Version, Category = "Editor"};
+            ModSettings editorSettings = new ModSettings { Title = editorModName, Author = "Frosty Editor", Version = $"{App.Version}_{editorModId}", Category = "Editor"};
 
             // apply mod
             string additionalArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game) + " ";
-            FrostyModExecutor executor = new FrostyModExecutor();
+            FrostyModExecutor executor = new FrostyModExecutor { ForceApply = true };
 
             // Set pack
             App.SelectedPack = "Editor";
@@ -440,25 +440,6 @@ namespace FrostyEditor
                         App.Logger.Log($"Editor Mod Saved As {editorModName}");
 
                         cancelToken.Token.ThrowIfCancellationRequested();
-
-                        // Delete mods.json
-                        task.Update("Deleting mods.json");
-
-                        string gamePatchPath = "Patch";
-                        if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa17 || ProfilesLibrary.DataVersion == (int)ProfileVersion.DragonAgeInquisition || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield4 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeed || ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare2 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeedRivals)
-                        {
-                            gamePatchPath = Path.Combine("Update", "Patch", "Data");
-                        }
-                        else if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesBattleforNeighborville || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
-                        {
-                            gamePatchPath = "Data"; //bfn and bfv dont have a patch directory
-                        }
-
-                        string modsJsonPath = Path.Combine(App.FileSystem.BasePath, "ModData", App.SelectedPack, gamePatchPath, "mods.json");
-                        if (File.Exists(modsJsonPath))
-                        {
-                            File.Delete(modsJsonPath);
-                        }
 
                         executor.Run(App.FileSystem, cancelToken.Token, task.TaskLogger, $"Mods/{ProfilesLibrary.ProfileName}/", App.SelectedPack, additionalArgs.Trim(), modPaths.ToArray());
 

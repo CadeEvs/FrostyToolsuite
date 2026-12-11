@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FrostyModHelper;
 
 namespace Frosty.ModSupport
 {
@@ -210,6 +211,16 @@ namespace Frosty.ModSupport
         private string modDirName = "ModData";
 
         public ILogger Logger { get => logger; set => logger = value; }
+        public bool ForceApply { get; set; }
+
+        public static string GetPatchPath()
+        {
+            if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa17 || ProfilesLibrary.DataVersion == (int)ProfileVersion.DragonAgeInquisition || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield4 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeed || ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare2 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeedRivals)
+                return Path.Combine("Update", "Patch", "Data");
+            if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesBattleforNeighborville || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
+                return "Data"; // bfn and bfv dont have a patch directory
+            return "Patch";
+        }
 
         private Dictionary<int, Dictionary<uint, CatResourceEntry>> LoadCatalog(string filename, out int catFileHash)
         {
@@ -1017,11 +1028,7 @@ namespace Frosty.ModSupport
             Logger = inLogger;
 
             string modDataPath = fs.BasePath + modDirName + "\\";
-            string patchPath = "Patch";
-            if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa17 || ProfilesLibrary.DataVersion == (int)ProfileVersion.DragonAgeInquisition || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield4 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeed || ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare2 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeedRivals)
-                patchPath = "Update\\Patch\\Data";
-            else if (ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesBattleforNeighborville || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5) //bfn and bfv dont have a patch directory
-                patchPath = "Data";
+            string patchPath = GetPatchPath();
 
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Madden20)
             {
@@ -1052,23 +1059,59 @@ namespace Frosty.ModSupport
             cancelToken.ThrowIfCancellationRequested();
             Logger.Log("Loading Mods");
 
+            Enum.TryParse(Config.Get<string>("ModDataLinkType", "SymbolicLink", ConfigScope.Game), true,
+                out LinkMode linkMode);
+            
+            bool useJunctions = Config.Get<bool>("ModDataUseJunctionPoints", false, ConfigScope.Game);
+
             bool needsModding = false;
-            if (!File.Exists(Path.Combine(modDataPath, patchPath, "mods.json")))
+            bool needsRebuild = false;
+            string modsJsonPath = Path.Combine(modDataPath, patchPath, "mods.json");
+
+            if (!Directory.Exists(modDataPath))
+            {
                 needsModding = true;
+            }
+            else if (!IsModDataLinkModeMatching(modDataPath, linkMode, useJunctions) || !IsSamePatch(modDataPath + patchPath))
+            {
+                needsModding = true;
+                needsRebuild = true;
+            }
+            else if (ForceApply || !File.Exists(modsJsonPath))
+            {
+                needsModding = true;
+            }
             else
             {
-                List<ModInfo> oldModInfoList = JsonConvert.DeserializeObject<List<ModInfo>>(File.ReadAllText(Path.Combine(modDataPath, patchPath, "mods.json")));
+                List<ModInfo> oldModInfoList = JsonConvert.DeserializeObject<List<ModInfo>>(File.ReadAllText(modsJsonPath));
                 List<ModInfo> currentModInfoList = GenerateModInfoList(modPaths, rootPath);
-
+                
                 // check if the mod data needs recreating
                 // ie. mod change or patch
-                if (!IsSamePatch(modDataPath + patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
+                if (oldModInfoList == null || !oldModInfoList.SequenceEqual(currentModInfoList))
                     needsModding = true;
             }
 
             cancelToken.ThrowIfCancellationRequested();
-            if (needsModding)
+            if (!needsModding)
             {
+                App.Logger.Log("Launching with previously generated data.");
+                goto SkipApplying;
+            }
+                
+            Logger.Log("Checking Link Permissions");
+            using (ElevatedLinkSession elevatedSession = PrepareLinkSession(fs.BasePath, ref linkMode, ref useJunctions, cancelToken))
+            {
+                if (elevatedSession == null)
+                    return -1;
+                
+                if (Directory.Exists(modDataPath) && (needsRebuild || !IsModDataLinkModeMatching(modDataPath, linkMode, useJunctions)))
+                {
+                    Logger.Log("Cleaning ModData");
+                    App.Logger.Log($"Cleaning ModData due to File Type Changed");
+                    NativeLink.SafeDeleteDirectory(modDataPath);
+                }
+
                 cancelToken.ThrowIfCancellationRequested();
                 Logger.Log("Initializing Resources");
 
@@ -1165,14 +1208,12 @@ namespace Frosty.ModSupport
                 App.Logger.Log("Cleaning Up ModData");
 
                 List<SymLinkStruct> cmdArgs = new List<SymLinkStruct>();
-                bool newInstallation = false;
 
                 fs.ResetManifest();
                 if (!DeleteSelectFiles(modDataPath + patchPath))
                 {
                     if (!Directory.Exists(modDataPath))
                     {
-                        newInstallation = true;
                         Logger.Log("Creating ModData");
 
                         // create mod path
@@ -1283,20 +1324,14 @@ namespace Frosty.ModSupport
 
                 if (cmdArgs.Count > 0)
                 {
-                    string reason = "New patch detected.";
-                    if (newInstallation)
-                        reason = "New installation detected.";
-
-                    FrostyMessageBox.Show(reason + "\r\n\r\nShortly you will be prompted for elevated privileges, this is required to create symbolic links between the original data and the new modified data. Please ensure that you accept this to avoid any issues.", "Frosty Toolsuite");
-                    if (!RunSymbolicLinkProcess(cmdArgs))
+                    Logger.Log("Creating File Links");
+                    App.Logger.Log($"New Installation Detected or Link Type Changed. Building ModData ({GetLinkModeStamp(linkMode, useJunctions)})");
+                    
+                    if (!ExecuteLinks(cmdArgs, linkMode, useJunctions, elevatedSession, cancelToken))
                     {
-                        FrostyMessageBox.Show("Frosty needs to generate symbolic links, please ensure that you accept this so you don't have to regenerate ModData.", "Frosty Editor");
-                        if (!RunSymbolicLinkProcess(cmdArgs))
-                        {
-                            Directory.Delete(modDataPath, true);
-                            FrostyMessageBox.Show("One ore more symbolic links could not be created, please restart tool as Administrator and ensure your storage drive is formatted to NTFS (not exFAT).", "Frosty Editor");
-                            return -1;
-                        }
+                        NativeLink.SafeDeleteDirectory(modDataPath);
+                        FrostyMessageBox.Show("File links could not be created. Please check permissions or try change File Link Type in Options. Ensure your drive format is NTFS", "Frosty Toolsuite");
+                        return -1;
                     }
                 }
 
@@ -1622,7 +1657,14 @@ namespace Frosty.ModSupport
                 cancelToken.ThrowIfCancellationRequested();
                 if (cmdArgs.Count > 0)
                 {
-                    RunSymbolicLinkProcess(cmdArgs);
+                    Logger.Log("Linking Unmodified Files");
+                    App.Logger.Log($"Linking Unmodified Files ({GetLinkModeStamp(linkMode, useJunctions)})");
+
+                    if (!ExecuteLinks(cmdArgs, linkMode, useJunctions, elevatedSession, cancelToken))
+                    {
+                        FrostyMessageBox.Show("File links could not be created. Please check permissions or try change File Link Type in Options, and ensure your drive format is NTFS.", "Frosty Toolsuite");
+                        return -1;
+                    }
                 }
 
                 // reset threadpool
@@ -1777,6 +1819,8 @@ namespace Frosty.ModSupport
 
                 // create the frosty mod list file
                 File.WriteAllText(Path.Combine(modDataPath, patchPath, "mods.json"), JsonConvert.SerializeObject(GenerateModInfoList(modPaths, rootPath), Formatting.Indented));
+                // add link mode stamp
+                File.WriteAllText(Path.Combine(modDataPath, LinkModeFileName), GetLinkModeStamp(linkMode, useJunctions));
 
                 // stopwatch
                 watch.Stop();
@@ -1789,73 +1833,74 @@ namespace Frosty.ModSupport
                     App.Logger.Log($"Applied Mods in {watch.Elapsed.Seconds}s");
                 }
             }
-            else
-            {
-                App.Logger.Log("Launching with previously generated data.");
-            }
 
+            SkipApplying:
+            
             cancelToken.ThrowIfCancellationRequested();
 
-            // DAI and NFS dont require bcrypt
-            if (ProfilesLibrary.DataVersion != (int)ProfileVersion.DragonAgeInquisition && ProfilesLibrary.DataVersion != (int)ProfileVersion.Battlefield4 && ProfilesLibrary.DataVersion != (int)ProfileVersion.NeedForSpeed && ProfilesLibrary.DataVersion != (int)ProfileVersion.NeedForSpeedRivals)
+            if (Config.Get<bool>("CopySupportFiles", true, ConfigScope.Game))
             {
-                // delete old useless bcrypt
-                if (File.Exists(fs.BasePath + "bcrypt.dll"))
-                    File.Delete(fs.BasePath + "bcrypt.dll");
-
-                // copy over new CryptBase
-                CopyFileIfRequired("ThirdParty/CryptBase.dll", fs.BasePath + "CryptBase.dll");
-            }
-            CopyFileIfRequired(fs.BasePath + "user.cfg", modDataPath + "user.cfg");
-
-            // FIFA games require a fifaconfig workaround
-            if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa17 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa18 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa19 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa20)
-            {
-                FileInfo fi = new FileInfo(fs.BasePath + "FIFASetup\\fifaconfig_orig.exe");
-                if (!fi.Exists)
+                // DAI and NFS dont require bcrypt
+                if (ProfilesLibrary.DataVersion != (int)ProfileVersion.DragonAgeInquisition && ProfilesLibrary.DataVersion != (int)ProfileVersion.Battlefield4 && ProfilesLibrary.DataVersion != (int)ProfileVersion.NeedForSpeed && ProfilesLibrary.DataVersion != (int)ProfileVersion.NeedForSpeedRivals)
                 {
-                    fi = new FileInfo(fs.BasePath + "FIFASetup\\fifaconfig.exe");
-                    fi.MoveTo(fi.FullName.Replace(".exe", "_orig.exe"));
+                    // delete old useless bcrypt
+                    if (File.Exists(fs.BasePath + "bcrypt.dll"))
+                        File.Delete(fs.BasePath + "bcrypt.dll");
+
+                    // copy over new CryptBase
+                    CopyFileIfRequired("ThirdParty/CryptBase.dll", fs.BasePath + "CryptBase.dll");
                 }
 
-                CopyFileIfRequired("thirdparty/fifaconfig.exe", fs.BasePath + "FIFASetup\\fifaconfig.exe");
+                // FIFA games require a fifaconfig workaround
+                if (ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa17 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa18 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa19 || ProfilesLibrary.DataVersion == (int)ProfileVersion.Fifa20)
+                {
+                    FileInfo fi = new FileInfo(fs.BasePath + "FIFASetup\\fifaconfig_orig.exe");
+                    if (!fi.Exists)
+                    {
+                        fi = new FileInfo(fs.BasePath + "FIFASetup\\fifaconfig.exe");
+                        fi.MoveTo(fi.FullName.Replace(".exe", "_orig.exe"));
+                    }
+
+                    CopyFileIfRequired("thirdparty/fifaconfig.exe", fs.BasePath + "FIFASetup\\fifaconfig.exe");
+                }
             }
+            else
+            {
+                App.Logger.Log("Skipping copy support files.");
+            }
+
+            if (Directory.Exists(modDataPath))
+                CopyFileIfRequired(fs.BasePath + "user.cfg", modDataPath + "user.cfg");
 
             // launch the game (redirecting to the modPath directory)
-            Logger.Log("Launching Game");
-
-            try
+            int retCode = 0;
+            Enum.TryParse(Config.Get<string>("LaunchMode", "Auto", ConfigScope.Game), true, out GameLaunchMode launchMode);
+            if (launchMode == GameLaunchMode.Skip)
             {
-                LaunchGame(fs.BasePath, modDirName, modDataPath, additionalArgs);
+                App.Logger.Log("Skipping Game Launch");
+                retCode = 1; // Mod Manager window stay open
             }
-            catch (Exception ex)
+            else
             {
-                App.Logger.Log("Error Launching Game: " + ex);
-                return -1;
+                Logger.Log("Launching Game");
+
+                try
+                {
+                    if (!GameLauncher.Launch(fs.BasePath, modDirName, modDataPath, additionalArgs, launchMode))
+                        return -1;
+                }
+                catch (Exception ex)
+                {
+                    ShowExceptionBoxOnUIThread(ex, "Error Launching Game - Frosty Toolsuite");
+                    App.Logger.Log($"Error Launching Game (0x{ex.HResult:X8}):\r\n{ex}");
+                    return -1;
+                }
             }
 
             App.Logger.Log("Done");
 
             GC.Collect();
-            return 0;
-        }
-
-        public static void LaunchGame(string basePath, string modDirName, string modDataPath, string additionalArgs)
-        {
-            string steamAppIdPath = $"{basePath}steam_appid.txt";
-            if (File.Exists(steamAppIdPath))
-            {
-                string steamAppId = File.ReadAllLines(steamAppIdPath).First();
-                string arguments = $"-dataPath \"{modDirName.Replace('\\', '/')}\" {additionalArgs}".Trim();
-                string url = Uri.EscapeDataString(arguments);
-                App.Logger.Log($"Launch: {arguments}");
-                App.Logger.Log($"Encoded: {url}");
-                Process.Start($"steam://run/{steamAppId}//{url}/");
-            }
-            else
-            {
-                ExecuteProcess($"{basePath + ProfilesLibrary.ProfileName}.exe", $"-dataPath \"{modDataPath.Trim('\\')}\" {additionalArgs}");
-            }
+            return retCode;
         }
 
         private List<ModInfo> GenerateModInfoList(string[] modPaths, string rootPath)
@@ -2140,10 +2185,12 @@ namespace Frosty.ModSupport
                         foreach (string filename in Directory.EnumerateFiles(modDataCatalog))
                         {
                             FileInfo fi = new FileInfo(filename);
+                            string baseCasPath = Path.Combine(basePatchCatalog, fi.Name);
 
-                            // delete if cas does not exist in base patch OR is not a symbolic link
-                            if (!File.Exists(basePatchCatalog + "/" + fi.Name) || (fi.Attributes & FileAttributes.ReparsePoint) == 0)
-                                File.Delete(fi.FullName);
+                            // delete if cas does not exist in base patch OR is neither a reparse link nor a hard link to the base cas
+                            if (!File.Exists(baseCasPath) ||
+                                !(NativeLink.IsReparsePoint(fi.FullName) || NativeLink.IsSameFile(fi.FullName, baseCasPath)))
+                                NativeLink.SafeDeleteFileIfExists(fi.FullName);
                         }
                     }
                 }
@@ -2183,24 +2230,20 @@ namespace Frosty.ModSupport
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII)
             {
                 if (patchHead == 0xBDFB3 && modHead != patchHead)
-                {
-                    // SWBF2 new layout requires completely rebuilding ModData from scratch
-                    Directory.Delete(modPath + "../", true);
                     return false;
-                }
             }
 
             if (modHead != patchHead)
-            {
-                Directory.Delete(modPath + "../", true);
                 return false;
-            }
 
             return true;
         }
 
         private void RecursiveDeleteFiles(string path)
         {
+            if (NativeLink.IsReparsePoint(path))
+                return;
+
             DirectoryInfo di = new DirectoryInfo(path);
 
             DirectoryInfo[] paths = di.GetDirectories();
@@ -2214,42 +2257,17 @@ namespace Frosty.ModSupport
                     if (fi.Name.ToLower() == "layout.toc")
                         continue;
 
-                    fi.Delete();
+                    NativeLink.SafeDeleteFileIfExists(fi.FullName);
                 }
             }
 
             foreach (DirectoryInfo subDi in paths)
             {
+                if (NativeLink.IsReparsePoint(subDi.FullName))
+                    continue;
                 string tempPath = Path.Combine(path, subDi.Name);
                 RecursiveDeleteFiles(tempPath);
             }
-        }
-
-        private bool RunSymbolicLinkProcess(List<SymLinkStruct> cmdArgs)
-        {
-            using (TextWriter writer = new StreamWriter(new FileStream(AppDomain.CurrentDomain.BaseDirectory + "\\run.bat", FileMode.Create)))
-            {
-                foreach (SymLinkStruct arg in cmdArgs)
-                    writer.WriteLine("mklink" + ((arg.isFolder) ? "/D " : " ") + "\"" + arg.dest + "\" \"" + arg.src + "\"");
-            }
-
-            // create data and update symbolic links
-            ExecuteProcess("cmd.exe", "/C \"" + AppDomain.CurrentDomain.BaseDirectory + "\\run.bat\"", true, true);
-
-            // delete batch
-            if (File.Exists("run.bat"))
-            {
-                File.Delete("run.bat");
-            }
-
-            // validate
-            foreach (SymLinkStruct arg in cmdArgs)
-            {
-                if ((arg.isFolder && !Directory.Exists(arg.dest)) || (!arg.isFolder && !File.Exists(arg.dest)))
-                    return false;
-            }
-
-            return true;
         }
 
         public static void ExecuteProcess(string processName, string args, bool waitForExit = false, bool asAdmin = false, Dictionary<string, string> env = null)

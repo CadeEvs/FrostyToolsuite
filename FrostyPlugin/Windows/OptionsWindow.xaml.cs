@@ -128,17 +128,49 @@ namespace Frosty.Core.Windows
         public bool UpdateCheckPrerelease { get; set; } = false;
 #endif
 
-        [Category("General")]
-        [DisplayName("CAS Max File Size")]
-        [Description("Change the maximum size of written cas files when applying mods.\r\n\r\nHigher Values decrease system stability but ensure mod compatibility.")]
+        [Category("Mod Applying")]
+        [DisplayName("Max CAS File Size")]
+        [Description("The maximum size of written CAS files when applying mods.\r\nHigher Values decrease system stability but ensure mod compatibility.")]
         [EbxFieldMeta(EbxFieldType.Struct)]
         [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
         public CustomComboData<string, string> MaxCasFileSize { get; set; }
 
-        [Category("General")]
+        [Category("Mod Applying")]
+        [DisplayName("File Link Type")]
+        [Description("How to link ModData files for this game.\r\nDefault: Symbolic Link\r\nNote: Hard Link may make Windows report double folder size, but does not require Developer Mode or Admin.")]
+        [EbxFieldMeta(EbxFieldType.Struct)]
+        [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
+        public CustomComboData<string, string> ModDataLinkType { get; set; }
+
+        [Category("Mod Applying")]
+        [DisplayName("Use Junction Points")]
+        [Description("Use Junction Points for linked game directories when linking files.\r\nDefault: Off")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool ModDataUseJunctionPoints { get; set; } = false;
+
+        [Category("Mod Applying")]
+        [DisplayName("Copy Support Files")]
+        [Description("Copy support files to the game directory when launching.\r\nSupport Files: CryptBase.dll, fifaconfig.exe\r\nDefault: On")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool CopySupportFiles { get; set; } = true;
+
+        [Category("Mod Applying")]
+        [DisplayName("Always Request Admin for File Links")]
+        [Description("Always skip the guidance dialog and prompt UAC request when there is not enough permission to create file links.\r\nDefault: Off")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool AlwaysRequestAdminForLinks { get; set; } = false;
+
+        [Category("Launching")]
+        [DisplayName("Launch Mode")]
+        [Description("Select how the game is launched after applying mods.")]
+        [EbxFieldMeta(EbxFieldType.Struct)]
+        [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
+        public CustomComboData<string, string> LaunchMode { get; set; }
+
+        [Category("Launching")]
         [DisplayName("Command Line Arguments")]
         [Description("Command line arguments to run on launch.")]
-        [EbxFieldMeta(EbxFieldType.Boolean)]
+        [EbxFieldMeta(EbxFieldType.String)]
         public string CommandLineArgs { get; set; } = "";
 
         public override void Load()
@@ -164,8 +196,14 @@ namespace Frosty.Core.Windows
 
             List<string> sizes = new List<string>() { "1GB", "512MB", "256MB" };
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
-            MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
+            MaxCasFileSize.SelectedIndex = Math.Max(0, sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB")));
 
+            ModDataLinkType = OptionsWindow.CreateModDataLinkTypeComboData(Config.Get<string>("ModDataLinkType", "SymbolicLink", ConfigScope.Game));
+            ModDataUseJunctionPoints = Config.Get<bool>("ModDataUseJunctionPoints", false, ConfigScope.Game);
+            CopySupportFiles = Config.Get<bool>("CopySupportFiles", true, ConfigScope.Game);
+            AlwaysRequestAdminForLinks = Config.Get<bool>("AlwaysRequestAdminForLinks", false);
+
+            LaunchMode = OptionsWindow.CreateLaunchModeComboData(Config.Get<string>("LaunchMode", "Auto", ConfigScope.Game));
             CommandLineArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game);
 
             DefaultInstallation = CheckFileAssociation();
@@ -204,7 +242,12 @@ namespace Frosty.Core.Windows
             Config.Add("UpdateCheckPrerelease", UpdateCheckPrerelease);
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
+            Config.Add("ModDataLinkType", ModDataLinkType.SelectedValue, ConfigScope.Game);
+            Config.Add("ModDataUseJunctionPoints", ModDataUseJunctionPoints, ConfigScope.Game);
+            Config.Add("CopySupportFiles", CopySupportFiles, ConfigScope.Game);
+            Config.Add("AlwaysRequestAdminForLinks", AlwaysRequestAdminForLinks);
 
+            Config.Add("LaunchMode", LaunchMode.SelectedValue, ConfigScope.Game);
             Config.Add("CommandLineArgs", CommandLineArgs, ConfigScope.Game);
 
             if (RememberChoice)
@@ -341,11 +384,18 @@ namespace Frosty.Core.Windows
         [Description("If true, the last chosen profile will be automatically loaded when starting the Mod Manager.")]
         [EbxFieldMeta(EbxFieldType.Boolean)]
         public bool RememberChoice { get; set; } = false;
+        
+        [Category("Launching")]
+        [DisplayName("Launch Mode")]
+        [Description("Select how the game is launched after applying mods.")]
+        [EbxFieldMeta(EbxFieldType.Struct)]
+        [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
+        public CustomComboData<string, string> LaunchMode { get; set; }
 
-        [Category("Manager")]
+        [Category("Launching")]
         [DisplayName("Command Line Arguments")]
         [Description("Command line arguments to run on launch.")]
-        [EbxFieldMeta(EbxFieldType.Boolean)]
+        [EbxFieldMeta(EbxFieldType.String)]
         public string CommandLineArgs { get; set; } = "";
 
         [Category("Manager")]
@@ -379,12 +429,37 @@ namespace Frosty.Core.Windows
         public bool UpdateCheckPrerelease { get; set; } = false;
 #endif
 
-        [Category("General")]
-        [DisplayName("CAS Max File Size")]
-        [Description("Change the maximum size of written cas files when applying mods.\r\n\r\nHigher Values decrease system stability but ensure mod compatibility.")]
+        [Category("Mod Applying")]
+        [DisplayName("Max CAS File Size")]
+        [Description("The maximum size of written cas files when applying mods.\r\nHigher Values decrease system stability but ensure mod compatibility.")]
         [EbxFieldMeta(EbxFieldType.Struct)]
         [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
         public CustomComboData<string, string> MaxCasFileSize { get; set; }
+
+        [Category("Mod Applying")]
+        [DisplayName("File Link Type")]
+        [Description("How to link ModData files for this game.\r\nDefault: Symbolic Link\r\nNote: Hard Link may make Windows report double folder size, but does not require Developer Mode or Admin.")]
+        [EbxFieldMeta(EbxFieldType.Struct)]
+        [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
+        public CustomComboData<string, string> ModDataLinkType { get; set; }
+
+        [Category("Mod Applying")]
+        [DisplayName("Use Junction Points")]
+        [Description("Use Junction Points for linked game directories when linking files.\r\nDefault: Off")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool ModDataUseJunctionPoints { get; set; } = false;
+
+        [Category("Mod Applying")]
+        [DisplayName("Copy Support Files")]
+        [Description("Copy support files to the game directory when launching.\r\nSupport Files: CryptBase.dll, fifaconfig.exe\r\nDefault: On")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool CopySupportFiles { get; set; } = true;
+
+        [Category("Mod Applying")]
+        [DisplayName("Always Request Admin for File Links")]
+        [Description("Always skip the guidance dialog and prompt UAC request when there is not enough permission to create file links.\r\nDefault: Off")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool AlwaysRequestAdminForLinks { get; set; } = false;
 
         //[Category("Mod View")]
         //[DisplayName("Collapse categories by default")]
@@ -401,6 +476,7 @@ namespace Frosty.Core.Windows
         public override void Load()
         {
             RememberChoice = Config.Get<bool>("UseDefaultProfile", false);
+            LaunchMode = OptionsWindow.CreateLaunchModeComboData(Config.Get<string>("LaunchMode", "Auto", ConfigScope.Game));
             CommandLineArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game);
             DeleteCollectionMods = Config.Get<bool>("DeleteCollectionMods", true);
 
@@ -412,7 +488,12 @@ namespace Frosty.Core.Windows
 
             List<string> sizes = new List<string>() { "1GB", "512MB", "256MB" };
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
-            MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
+            MaxCasFileSize.SelectedIndex = Math.Max(0, sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB")));
+
+            ModDataLinkType = OptionsWindow.CreateModDataLinkTypeComboData(Config.Get<string>("ModDataLinkType", "SymbolicLink", ConfigScope.Game));
+            ModDataUseJunctionPoints = Config.Get<bool>("ModDataUseJunctionPoints", false, ConfigScope.Game);
+            CopySupportFiles = Config.Get<bool>("CopySupportFiles", true, ConfigScope.Game);
+            AlwaysRequestAdminForLinks = Config.Get<bool>("AlwaysRequestAdminForLinks", false);
 
             //CollapseCategories = Config.Get("CollapseCategories", false);
             //AppliedModIcons = Config.Get("AppliedModIcons", true);
@@ -421,6 +502,7 @@ namespace Frosty.Core.Windows
         public override void Save()
         {
             Config.Add("UseDefaultProfile", RememberChoice);
+            Config.Add("LaunchMode", LaunchMode.SelectedValue, ConfigScope.Game);
             Config.Add("CommandLineArgs", CommandLineArgs, ConfigScope.Game);
             Config.Add("DeleteCollectionMods", DeleteCollectionMods);
 
@@ -433,6 +515,10 @@ namespace Frosty.Core.Windows
             Config.Add("UpdateCheckPrerelease", UpdateCheckPrerelease);
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
+            Config.Add("ModDataLinkType", ModDataLinkType.SelectedValue, ConfigScope.Game);
+            Config.Add("ModDataUseJunctionPoints", ModDataUseJunctionPoints, ConfigScope.Game);
+            Config.Add("CopySupportFiles", CopySupportFiles, ConfigScope.Game);
+            Config.Add("AlwaysRequestAdminForLinks", AlwaysRequestAdminForLinks);
 
             //Config.Add("CollapseCategories", CollapseCategories);
             //Config.Add("AppliedModIcons", AppliedModIcons);
@@ -461,6 +547,52 @@ namespace Frosty.Core.Windows
         public OptionsWindow()
         {
             InitializeComponent();
+        }
+
+        internal static CustomComboData<string, string> CreateModDataLinkTypeComboData(string savedValue)
+        {
+            List<string> values = new List<string>
+            {
+                "SymbolicLink",
+                "HardLink",
+                "Skip"
+            };
+            List<string> names = new List<string>
+            {
+                "Symbolic Link",
+                "Hard Link",
+                "Skip"
+            };
+
+            int idx = values.IndexOf(savedValue);
+            return new CustomComboData<string, string>(values, names)
+            {
+                SelectedIndex = idx >= 0 ? idx : 0
+            };
+        }
+
+        internal static CustomComboData<string, string> CreateLaunchModeComboData(string savedValue)
+        {
+            List<string> values = new List<string>
+            {
+                "Auto",
+                "Direct",
+                "Steam",
+                "Skip"
+            };
+            List<string> names = new List<string>
+            {
+                "Auto",
+                "Direct",
+                "Steam",
+                "Skip"
+            };
+
+            int idx = values.IndexOf(savedValue);
+            return new CustomComboData<string, string>(values, names)
+            {
+                SelectedIndex = idx >= 0 ? idx : 0
+            };
         }
 
         private void OptionsWindow_Loaded(object sender, RoutedEventArgs e)
