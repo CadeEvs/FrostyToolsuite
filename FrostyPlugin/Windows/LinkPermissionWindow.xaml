@@ -20,7 +20,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Vertical" Margin="10, 10, 10, 5">
+        <StackPanel Grid.Row="0" Orientation="Vertical" Margin="10, 10, 10, 6">
             <TextBlock x:Name="HeaderTextBlock"
                        Foreground="{StaticResource FontColor}"
                        FontWeight="Bold" FontSize="13"
@@ -35,15 +35,15 @@
                        VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" />
         </StackPanel>
 
-        <ScrollViewer Grid.Row="1"
+        <ScrollViewer Grid.Row="1" Margin="5, 0"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False">
-        <StackPanel Orientation="Vertical" Margin="5, 0">
+        <StackPanel Orientation="Vertical">
             <!-- Developer Mode -->
             <Border x:Name="DeveloperModeRow"
                     Background="{StaticResource WindowBackground}"
-                    Margin="5"
+                    Margin="5, 4"
                     Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -59,7 +59,7 @@
                                    FontSize="11"
                                    Opacity="0.75"
                                    TextWrapping="WrapWithOverflow"
-                                   Text="Always allow creating symbolic links without privileges or UAC prompts." />
+                                   Text="Allow creating symbolic links without privileges or UAC prompts." />
                     </StackPanel>
                     <Button x:Name="OpenDevSettingsButton" Grid.Column="1" Padding="8,6" Margin="5"
                             VerticalAlignment="Center" Click="openDevSettingsButton_Click">
@@ -78,7 +78,7 @@
 
             <Border x:Name="SwitchHardLinkRow"
                     Background="{StaticResource WindowBackground}"
-                    Margin="5, 2"
+                    Margin="5, 4"
                     Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -114,7 +114,7 @@
             <!-- Escalate Privilege -->
             <Border x:Name="EscalatePrivilegeRow"
                     Background="{StaticResource WindowBackground}"
-                    Margin="5"
+                    Margin="5, 4"
                     Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -149,7 +149,7 @@
             <!-- Move Game Install -->
             <Border x:Name="MoveGameRow"
                     Background="{StaticResource WindowBackground}"
-                    Margin="5, 2"
+                    Margin="5, 4"
                     Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -184,7 +184,7 @@
             <!-- Elevate Helper -->
             <Border x:Name="ElevateRow"
                     Background="{StaticResource WindowBackground}"
-                    Margin="5"
+                    Margin="5, 4"
                     Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -229,7 +229,7 @@
             <!-- Restart as Admin -->
             <Border x:Name="RestartAdminRow"
                     Background="{StaticResource WindowBackground}"
-                    Margin="5, 2"
+                    Margin="5, 4"
                     Padding="10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -262,7 +262,7 @@
         </StackPanel>
         </ScrollViewer>
 
-        <Grid Grid.Row="2" Margin="10">
+        <Grid Grid.Row="2" Margin="10, 6, 10, 10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
