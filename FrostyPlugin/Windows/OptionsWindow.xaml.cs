@@ -137,7 +137,7 @@ namespace Frosty.Core.Windows
 
         [Category("Mod Applying")]
         [DisplayName("File Link Type")]
-        [Description("How to link ModData files for this game.\r\nDefault: Symbolic Link\r\nNote: Hard Link may make Windows report double folder size, but does not require Developer Mode or Admin.")]
+        [Description("How to link ModData files for this game.\r\nDefault: Symbolic Link\r\nHard Link will make Windows report fake size of ModData.")]
         [EbxFieldMeta(EbxFieldType.Struct)]
         [Editor(typeof(FrostyLocalizationLanguageDataEditor))]
         public CustomComboData<string, string> ModDataLinkType { get; set; }
