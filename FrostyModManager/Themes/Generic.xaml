@@ -27,7 +27,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="50"/>
                                     <RowDefinition/>
-                                    <RowDefinition Height="100"/>
+                                    <RowDefinition x:Name="PART_ScreenshotsLayerRow" Height="0"/>
                                 </Grid.RowDefinitions>
 
                                 <Grid Grid.Row="0" Background="{StaticResource ControlBackground}">
