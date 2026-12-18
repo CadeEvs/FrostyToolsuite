@@ -1818,7 +1818,7 @@ namespace Frosty.ModSupport
                     fi.MoveTo(fi.FullName.Replace(".exe", "_orig.exe"));
                 }
 
-                CopyFileIfRequired("thirdparty/fifaconfig.exe", fs.BasePath + "FIFASetup\\fifaconfig.exe");
+                CopyFileIfRequired("ThirdParty/fifaconfig.exe", fs.BasePath + "FIFASetup\\fifaconfig.exe");
             }
 
             // launch the game (redirecting to the modPath directory)
@@ -2306,6 +2306,13 @@ namespace Frosty.ModSupport
         private void CopyFileIfRequired(string source, string dest, bool checkLength = true)
         {
             FileInfo baseFi = new FileInfo(source);
+
+            if (source.StartsWith("ThirdParty", StringComparison.OrdinalIgnoreCase) && !baseFi.Exists)
+            {
+                App.Logger.LogWarning($"Skipped copying support file \"{source}\" because the file does not exist.");
+                return;
+            }
+            
             FileInfo modFi = new FileInfo(dest);
 
             // copy file if base file exists and recently modified. if checkLength, also check if different file size
