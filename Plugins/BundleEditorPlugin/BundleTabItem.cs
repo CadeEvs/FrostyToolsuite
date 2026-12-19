@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace BundleEditPlugin
 {
@@ -43,6 +44,9 @@ namespace BundleEditPlugin
             App.EditorWindow.MiscTabControl.SelectionChanged += miscTabControl_SelectionChanged;
 
             miscTabControl = App.EditorWindow.MiscTabControl;
+
+            EbxAssetEntry selectedEntry = App.SelectedAsset;
+            RefreshBundles(selectedEntry);
         }
 
         private void dataExplorer_SelectionChanged(object sender, RoutedEventArgs e)
@@ -69,6 +73,7 @@ namespace BundleEditPlugin
             {
                 bundlesSelectedTextBlock.Text = "No asset selected";
                 bundlesListTextBox.Text = "";
+                UpdateTabHeader(0, 0);
                 return;
             }
 
@@ -84,6 +89,27 @@ namespace BundleEditPlugin
             bundlesListTextBox.Text = sb1.ToString();
             if (sb2.Length > 0)
                 bundlesListTextBox.Text += "\r\nAdded to bundles:\r\n" + sb2.ToString();
+
+            UpdateTabHeader(entry.Bundles.Count, entry.AddedBundles.Count);
+        }
+
+        private void UpdateTabHeader(int vanillaBundlesCount, int addedBundlesCount)
+        {
+            string header = "Bundles (" + vanillaBundlesCount + " + " + addedBundlesCount + ")";
+            
+            foreach (FrostyTabItem tabItem in App.EditorWindow.MiscTabControl.Items)
+            {
+                if (ReferenceEquals(tabItem.Content, this))
+                {
+                    tabItem.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        tabItem.Header = header;
+                    }), DispatcherPriority.DataBind);
+                    return;
+                }
+            }
+
+            Header = header;
         }
     }
 }
