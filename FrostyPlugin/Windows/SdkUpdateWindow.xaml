@@ -28,7 +28,7 @@
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40">
                 <TextBlock Foreground="{StaticResource FontColor}" TextAlignment="Center" Margin="10" TextWrapping="WrapWithOverflow">
                     <TextBlock.Text>
-                        <Binding Path="ProfileName" RelativeSource="{RelativeSource AncestorType={x:Type local:SdkUpdateWindow}}" StringFormat="The SDK for profile '{0}' is out of date"/>
+                        <Binding Path="ProfileName" RelativeSource="{RelativeSource AncestorType={x:Type local:SdkUpdateWindow}}" StringFormat="The SDK for profile &quot;{0}&quot; is out of date"/>
                     </TextBlock.Text>
                 </TextBlock>
                 <TextBlock Margin="10" Text="Please launch the game, and click Next to begin updating SDK." Foreground="{StaticResource FontColor}" TextWrapping="WrapWithOverflow" TextAlignment="Center"/>
