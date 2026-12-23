@@ -18,7 +18,14 @@ namespace FrostyEditor.Commands
 
         public bool CanExecute(object parameter)
         {
-            return (App.AssetManager != null && App.AssetManager.GetModifiedCount() != 0);
+            try
+            {
+                return (App.AssetManager != null && App.AssetManager.GetModifiedCount() != 0);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public void Execute(object parameter)
