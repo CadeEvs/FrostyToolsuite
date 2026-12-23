@@ -1,4 +1,23 @@
-﻿v1.0.6.3
+﻿v1.0.6.4
+--------
+- Improved stability of mod applying process (#327, #328, #342, #368, #375)
+- Improved UI (#338, #343, #345, #349, #359, #360, #366, #369, #377, #378)
+- Improved ModData management (#344)
+- Improved memory usage (#376)
+- Added startup actions to the Mod Manager (#332)
+- Added a Game icon for Steam shortcut (#330)
+- Fixed the Mod Manager's profile remembering and filesystem initialization (#329, #358)
+- Fixed crashes when searching the property grid (#340)
+- Fixed resource enumeration for assets in added bundles (#331)
+- Fixed hash collisions when writing EBX assets (#371)
+- Fixed plugin auto-compilation and post-build copying (#337)
+- Relicensed the project under GPL v3 (#356, #372)
+
+Plugin Changes
+- Fixed importing over duplicated Atlas textures (#334)
+- Added support for new ShaderBlockDepot items (#370)
+
+v1.0.6.3
 --------
 - Improved performance of the EbxWriter
 - Improved import for collections (#317)
