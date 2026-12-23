@@ -1105,12 +1105,9 @@ namespace FrostyEditor
             Bookmarks.BookmarkItem target = BookmarkTreeView.SelectedItem as Bookmarks.BookmarkItem;
             if (target.Target is Bookmarks.AssetBookmarkTarget assetTarget && assetTarget.Asset is EbxAssetEntry entry && entry != null)
             {
-                if (assetTarget.Asset is EbxAssetEntry entry)
+                if (entry != null)
                 {
-                    if (entry != null)
-                    {
-                        Clipboard.SetText(entry.Name);
-                    }
+                    Clipboard.SetText(entry.Name);
                 }
             }
         }
