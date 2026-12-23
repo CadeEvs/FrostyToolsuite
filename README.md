@@ -12,12 +12,16 @@
 2. [Cloning a repository - GitHub Docs](https://docs.github.com/repositories/creating-and-managing-repositories/cloning-a-repository)
 3. [Get started with .NET Framework - Microsoft Learn](https://learn.microsoft.com/dotnet/framework/get-started/)
 
-## Contributors
+## Credits
 
-- [@CadeEvs](https://github.com/CadeEvs)
-- [@Brawltendo](https://github.com/Brawltendo)
-- [@MagixGames](https://github.com/MagixGames)
-- [@wannkunstbeikor](https://github.com/wannkunstbeikor)
+- Project [Icons8](https://icons8.com) licensed under [Creative Commons Attribution-NoDerivs 3.0 Unported](https://creativecommons.org/licenses/by-nd/3.0/)
+
+### Contributors
+
+- [CadeEvs](https://github.com/CadeEvs)
+- [Brawltendo](https://github.com/Brawltendo)
+- [MagixGames](https://github.com/MagixGames)
+- [wannkunstbeikor](https://github.com/wannkunstbeikor)
 
 Special thanks to GalaxyMan2015: without his years of work and dedication, Frosty would not exist and Frostbite modding would very well still be in the dark ages. Thanks GMan!
 
