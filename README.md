@@ -44,13 +44,11 @@ The following components included in this repository and in release builds are n
 
 - Icons provided by [Icons8](https://icons8.com).
 
-See [FrostyEditor/Credits.txt](./FrostyEditor/Credits.txt) and [FrostyModManager/Credits.txt](./FrostyModManager/Credits.txt) for third-party copyright notices and mandatory license disclosures.
-
 ### Additional Permission
 
 As a special exception under Section 7 of the GPL v3.0, you are allowed to compile, link, combine, and distribute this software with:
 
-1. Precompiled third-party libraries located in folders named `ThirdParty/` and prebuilt game profile SDK assemblies.
+1. Precompiled third-party libraries and prebuilt game profile SDK assemblies.
 
 2. External game or middleware runtime libraries loaded dynamically from local game installation.
 
