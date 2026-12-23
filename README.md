@@ -20,7 +20,7 @@ The most advanced modding platform for games running on DICE's Frostbite game en
 
 ## License & Legal
 
-Original source code in this repository is licensed under the [GNU General Public License v3.0](./LICENSE.txt).
+Original source code in this repository is licensed under the [GNU General Public License v3.0](./LICENSE).
 
 ### Explain like I’m 8
 
@@ -51,7 +51,7 @@ As a special exception under Section 7 of the GPL v3.0, you are allowed to compi
 
 2. External game or middleware runtime libraries loaded dynamically from local game installation.
 
-You may distribute resulting binaries without providing Corresponding Source for those excluded components, as long as you comply with the GPL v3.0 for the rest of the software.
+You may distribute resulting binaries without providing Corresponding Source for those excluded components by following rules of their copyright holder, as long as you comply with the GPL v3.0 for the rest of the software.
 
 ### Trademarks
 
