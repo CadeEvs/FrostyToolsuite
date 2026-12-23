@@ -260,7 +260,7 @@ namespace TexturePlugin
                 else
                 {
                     // 2d/3d/1d/etc.
-                    srcStream.WriteTo(writer.BaseStream);
+                    writer.Write(srcStream.ToArray());
                 }
 
                 buf = ((MemoryStream)writer.BaseStream).GetBuffer();

@@ -699,7 +699,7 @@ namespace FrostySdk
 
                         writer.Write(fileGuid);
                         writer.Write(++createCount);
-                        ms.WriteTo(writer.BaseStream);
+                        writer.Write(ms.ToArray());
                     }
 
                     using (MD5 md5 = new MD5CryptoServiceProvider())

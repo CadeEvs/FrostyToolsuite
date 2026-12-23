@@ -1614,7 +1614,7 @@ namespace Frosty.ModSupport
 
                                     offset = writer.Position;
 
-                                    outSbStream.WriteTo(writer.BaseStream);
+                                    writer.Write(outSbStream.ToArray());
                                     writer.Write((ushort)0x00);
                                 }
                                 outSbStream.Dispose();

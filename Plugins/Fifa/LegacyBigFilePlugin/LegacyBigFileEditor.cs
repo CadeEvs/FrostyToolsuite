@@ -657,6 +657,9 @@ namespace LegacyBigFilePlugin
                 }
             }
 
+            byte[] data = ms.ToArray();
+            ms.Dispose();
+
             using (NativeReader reader = new NativeReader(App.AssetManager.GetCustomAsset("legacy", assetEntry)))
             {
                 using (NativeWriter writer = new NativeWriter(new MemoryStream()))
@@ -671,7 +674,7 @@ namespace LegacyBigFilePlugin
                         totalDataSize++;
 
                     uint startDataPos = totalDataSize + 16;
-                    totalDataSize += (uint)ms.Length;
+                    totalDataSize += (uint)data.Length;
 
                     writer.Write(magic);
                     writer.Write(totalDataSize);
@@ -704,13 +707,11 @@ namespace LegacyBigFilePlugin
                     while (writer.Position % 0x40 != 0)
                         writer.Write((byte)0x00);
                     
-                    ms.WriteTo(writer.BaseStream);
+                    writer.Write(ms.ToArray());
                     
                     App.AssetManager.ModifyCustomAsset("legacy", assetEntry.Name, writer.ToByteArray());
                 }
             }
-
-            ms.Dispose();
         }
 
         private void ReconstructAST(AssetEntry assetEntry)
@@ -801,7 +802,7 @@ namespace LegacyBigFilePlugin
                     while (writer.Position < actualOffset)
                         writer.Write((byte)0x00);
 
-                    ms.WriteTo(writer.BaseStream);
+                    writer.Write(ms.ToArray());
                     App.AssetManager.ModifyCustomAsset("legacy", assetEntry.Name, writer.ToByteArray());
                 }
             }

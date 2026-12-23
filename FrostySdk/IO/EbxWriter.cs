@@ -338,7 +338,7 @@ namespace FrostySdk.IO
             boxedValueOffset = (uint)(Position - stringsLength - stringsOffset);
             if (boxedValueWriter.Position > 0)
             {
-                ((MemoryStream)boxedValueWriter.BaseStream).WriteTo(BaseStream);
+                Write(boxedValueWriter.ToByteArray());
                 WritePadding(16);
                 boxedValueWriter.Close();
             }

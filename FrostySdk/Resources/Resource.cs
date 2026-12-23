@@ -49,7 +49,7 @@ namespace FrostySdk.Resources
                 using (NativeWriter subWriter = new NativeWriter(new MemoryStream()))
                 {
                     SaveInternal(subWriter);
-                    ((MemoryStream)subWriter.BaseStream).WriteTo(writer.BaseStream);
+                    writer.Write(subWriter.ToByteArray());
                 }
 
                 return writer.ToByteArray();;

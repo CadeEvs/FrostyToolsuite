@@ -206,7 +206,7 @@ namespace Frosty.Core
                 {
                     writer.WriteAsset(App.AssetManager.GetEbx(entry));
                     using (NativeWriter fileWriter = new NativeWriter(new FileStream(path, FileMode.Create, FileAccess.Write)))
-                        ((MemoryStream)writer.BaseStream).WriteTo(fileWriter.BaseStream);
+                        fileWriter.Write(writer.ToByteArray());
                 }
             }
             else
