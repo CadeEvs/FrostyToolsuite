@@ -212,7 +212,7 @@ namespace Frosty.ModSupport
 
         public ILogger Logger { get => logger; set => logger = value; }
 
-        private int maxModApplyThreads = Config.Get("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount));
+        private int maxModApplyThreads = Config.Get("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
         private bool lowerModApplyThreadPriority = Config.Get("LowerModApplyThreadPriority", true);
 
         private void ForEachParallel<T>(IEnumerable<T> source, CancellationToken cancelToken, Action<T> body, bool noBuffering = false)
