@@ -1,14 +1,19 @@
-﻿[Credits]
+[Credits]
 
-Project: Json.NET
+Project: Newtonsoft.Json (Json.NET)
 Copyright (c) 2007 James Newton-King
 License (MIT): https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md
 
-Project: LZMA SDK
+Project: SharpDX
+Copyright (c) 2010-2014 SharpDX - Alexandre Mutel
+License (MIT): https://github.com/sharpdx/SharpDX/blob/master/LICENSE
+
+Project: 7-Zip LZMA SDK
+Author: Igor Pavlov
 License: Public domain
 
 Project: UnRAR
-Alexander L. Roshal
+Copyright (c) Alexander L. Roshal
 The source code of UnRAR utility is freeware. This means:
 
 1. All copyrights to RAR and the utility UnRAR are exclusively owned by the author - Alexander Roshal.
@@ -23,15 +28,53 @@ The source code of UnRAR utility is freeware. This means:
 
 6. If you don't agree with terms of the license you must remove UnRAR files from your storage devices and cease to use the utility.
 
+Project: Zstandard (libzstd)
+Copyright (c) 2013-2015 Yann Collet; Copyright (c) 2016-present Facebook, Inc. All rights reserved.
+License (BSD-3-Clause): https://github.com/facebook/zstd/blob/dev/LICENSE
+
+Project: LZ4 (liblz4)
+Copyright (c) 2011-2017, Yann Collet. All rights reserved.
+License (BSD-2-Clause): https://github.com/lz4/lz4/blob/dev/lib/LICENSE
+
+Project: Zlib / MiniZip (zlibwapi)
+Copyright (c) 1995-2017 Jean-loup Gailly and Mark Adler; unzip 1.01 Copyright (c) 1998-2004 Gilles Vollant
+License (Zlib): https://www.zlib.net/zlib_license.html
+
+Project: CityHash (FrostyHash)
+Copyright (c) 2011 Google, Inc.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Project: MurmurHash2 (FrostyHash)
+Austin Appleby (Public Domain / MIT)
+
+Project: FNV-1 / FNV-1a (FrostyHash)
+Glenn Fowler, Landon Curt Noll, and Kiem-Phong Vo (Public Domain)
+
+Project: Icons8
+License (Creative Commons Attribution-NoDerivs 3.0 Unported): https://creativecommons.org/licenses/by-nd/3.0/
+Website: https://icons8.com
+
 [Contributors]
-Mophead
-Wannkunstbeikor
-Brawltendo
+CadeEvs
+wannkunstbeikor
 Dyvinia
-Zhpete
-NoOneOfSignificance
+CosmicDreamsOfCode
+NM-20
+Ywingpilot2
+BreakfastBrainz2
+shoushou1106
+Mophead01
+KrrKsThunder
 AllyJaxx
-MrJTGaming
+Brawltendo
+MrJtGaming
+NoOneOfSignificance
+zhpete
+Clonedelta
+HerXayah
+t3m1X
 
 [Acknowledgements]
 Special thanks to GalaxyMan2015: without his years of work and dedication, Frosty would not exist and Frostbite modding would very well still be in the dark ages. Thanks GMan!

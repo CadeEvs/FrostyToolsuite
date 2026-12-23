@@ -1,35 +1,81 @@
 ﻿[Credits]
 
-Project: Json.NET
+Project: Newtonsoft.Json (Json.NET)
 Copyright (c) 2007 James Newton-King
 License (MIT): https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md
 
 Project: SharpDX
 Copyright (c) 2010-2014 SharpDX - Alexandre Mutel
-License (MIT): https://github.com/sharpdx/Toolkit/blob/master/License.txt
+License (MIT): https://github.com/sharpdx/SharpDX/blob/master/LICENSE
 
-Project: libfbx
-Copyright (c) 2014 Autodesk, Inc. All rights reserved.
-License: This software contains Autodesk® FBX® code developed by Autodesk, Inc. Copyright 2014 Autodesk, Inc. All rights, reserved. Such code is provided “as is” and Autodesk, Inc. disclaims any and all warranties, whether express or implied, including without limitation the implied warranties of merchantability, fitness for a particular purpose or non-infringement of third party rights. In no event shall Autodesk, Inc. be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of such code.
+Project: NAudio & NAudio.WaveFormRenderer
+Copyright (c) 2001-2017 Mark Heath & Contributors
+License (MS-PL / MIT): https://github.com/naudio/NAudio/blob/master/license.txt
 
-Project: libzstd
-Copyright (c) 2016-present, Facebook, Inc. All rights reserved.
-License (BSD): https://github.com/facebook/zstd/blob/dev/LICENSE
+Project: Discord RPC
+Copyright (c) 2017 Discord, Inc.
+License (MIT): https://github.com/discord/discord-rpc/blob/master/LICENSE
 
-Project: Zlib
-Copyright (c) 1995-2017 Jean-loup Gailly and Mark Adler
-License: https://www.zlib.net/zlib_license.html
+Project: RenderDoc (including embedded SIL OFL 1.1 font data)
+Copyright (c) 2014-2018 Baldur Karlsson; Copyright (c) 2014 Crytek
+License (MIT): https://github.com/baldurk/renderdoc/blob/v1.x/LICENSE.md
+Font License (SIL Open Font License 1.1): https://openfontlicense.org
+
+Project: DirectXTex (used in dxtex.dll)
+Copyright (c) Microsoft Corporation
+License (MIT): https://github.com/microsoft/DirectXTex/blob/main/LICENSE
+
+Project: Lua 5.1 (used in luacmp.dll)
+Copyright (c) 1994-2012 Lua.org, PUC-Rio
+License (MIT): https://www.lua.org/license.html
+
+Project: FFmpeg (avcodec, avformat, avutil, swresample)
+Copyright (c) 2000-2018 FFmpeg Project
+License (LGPL v2.1 or later): https://ffmpeg.org/legal.html
+Source / Website: https://ffmpeg.org
 
 Project: ealayer3
-Copyright (c) 2010, Ben Moench. All rights reserved
-License: https://bitbucket.org/Zenchreal/ealayer3/src/6bd060055708bc874b41501a7214adbbf077b64c/license.txt
+Copyright (c) 2010, Ben Moench. All rights reserved.
+License (BSD-3-Clause): https://bitbucket.org/Zenchreal/ealayer3/src/master/license.txt
 
 Project: libmpg123
 Copyright (c) 1995-2013 by Michael Hipp and others, free software under the terms of the LGPL v2.1
-License (LGPL): https://www.mpg123.de/cgi-bin/scm/mpg123/trunk/COPYING
+License (LGPL v2.1): https://www.mpg123.de/cgi-bin/scm/mpg123/trunk/COPYING
+
+Project: Zstandard (libzstd)
+Copyright (c) 2013-2015 Yann Collet; Copyright (c) 2016-present Facebook, Inc. All rights reserved.
+License (BSD-3-Clause): https://github.com/facebook/zstd/blob/dev/LICENSE
+
+Project: LZ4 (liblz4)
+Copyright (c) 2011-2017, Yann Collet. All rights reserved.
+License (BSD-2-Clause): https://github.com/lz4/lz4/blob/dev/lib/LICENSE
+
+Project: Zlib / MiniZip (zlibwapi)
+Copyright (c) 1995-2017 Jean-loup Gailly and Mark Adler; unzip 1.01 Copyright (c) 1998-2004 Gilles Vollant
+License (Zlib): https://www.zlib.net/zlib_license.html
+
+Project: CityHash (FrostyHash)
+Copyright (c) 2011 Google, Inc.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Project: MurmurHash2 (FrostyHash)
+Austin Appleby (Public Domain / MIT)
+
+Project: FNV-1 / FNV-1a (FrostyHash)
+Glenn Fowler, Landon Curt Noll, and Kiem-Phong Vo (Public Domain)
+
+Project: Autodesk FBX SDK (libfbxsdk)
+Copyright (c) 2015 Autodesk, Inc. All rights reserved.
+License: This software contains Autodesk® FBX® code developed by Autodesk, Inc. Copyright 2015 Autodesk, Inc. All rights, reserved. Such code is provided "as is" and Autodesk, Inc. disclaims any and all warranties, whether express or implied, including without limitation the implied warranties of merchantability, fitness for a particular purpose or non-infringement of third party rights. In no event shall Autodesk, Inc. be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of such code.
+
+Project: NVIDIA GameWorks (HBAO+, ShadowLib, TXAA)
+Copyright (c) 2008-2017 NVIDIA Corporation. All rights reserved.
+License: NVIDIA GameWorks Binary SDK License
 
 Project: Icons8
-Licence (Creative Commons): https://creativecommons.org/licenses/by-nd/3.0/
+License (Creative Commons Attribution-NoDerivs 3.0 Unported): https://creativecommons.org/licenses/by-nd/3.0/
 Website: https://icons8.com
 
 [Contributors]
@@ -37,17 +83,23 @@ CadeEvs
 wannkunstbeikor
 Dyvinia
 CosmicDreamsOfCode
-Brawltendo
-MrJTGaming
+NM-20
+Ywingpilot2
+BreakfastBrainz2
+shoushou1106
+Mophead01
 KrrKsThunder
 AllyJaxx
 Petrifyingz
-Mophead01
+Brawltendo
+MrJtGaming
+NoOneOfSignificance
 zhpete
 mlg556
 NatalieWhatever
 Clonedelta
-NM
+HerXayah
+t3m1X
 
 [Acknowledgements]
 Special thanks to GalaxyMan2015: without his years of work and dedication, Frosty would not exist and Frostbite modding would very well still be in the dark ages. Thanks GMan!

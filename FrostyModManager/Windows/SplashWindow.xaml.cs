@@ -118,10 +118,9 @@ namespace FrostyModManager.Windows
                 }
             }
 
-            // clear out all global managers
+            // clear out unused global managers
             Frosty.Core.App.AssetManager = null;
             Frosty.Core.App.ResourceManager = null;
-            Frosty.Core.App.FileSystem = null;
             GC.Collect();
 
             foreach (var startupAction in App.PluginManager.StartupActions)
@@ -175,6 +174,17 @@ namespace FrostyModManager.Windows
             });
 
             return 0;
+        }
+
+        private void Grid_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+                this.DragMove();
+        }
+
+        private void minimizeButton_Click(object sender, RoutedEventArgs e)
+        {
+            this.WindowState = WindowState.Minimized;
         }
     }
 }

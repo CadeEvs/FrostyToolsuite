@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace Frosty.ModSupport
 {
@@ -288,12 +289,27 @@ namespace Frosty.ModSupport
                             HandlerExtraData extraData;
                             byte[] data = fmod.GetResourceData(resource);
 
-                            if (modifiedEbx.TryGetValue(resource.Name, out EbxAssetEntry entry))
+                            if (modifiedEbx.TryGetValue(resource.Name, out EbxAssetEntry entry) && entry?.ExtraData != null)
                             {
                                 extraData = (HandlerExtraData)entry.ExtraData;
                             }
                             else
                             {
+                                if (entry != null && entry.ExtraData == null)
+                                {
+                                    if (archiveData.ContainsKey(entry.Sha1))
+                                    {
+                                        archiveData[entry.Sha1].RefCount--;
+                                        if (archiveData[entry.Sha1].RefCount == 0)
+                                        {
+                                            archiveData.TryRemove(entry.Sha1, out _);
+                                        }
+
+                                        numArchiveEntries--;
+                                    }
+                                    modifiedEbx.TryRemove(resource.Name, out _);
+                                }
+
                                 entry = new EbxAssetEntry();
                                 extraData = new HandlerExtraData();
 
@@ -381,12 +397,27 @@ namespace Frosty.ModSupport
                             HandlerExtraData extraData;
                             byte[] data = fmod.GetResourceData(resource);
 
-                            if (modifiedRes.TryGetValue(resource.Name, out ResAssetEntry entry))
+                            if (modifiedRes.TryGetValue(resource.Name, out ResAssetEntry entry) && entry?.ExtraData != null)
                             {
                                 extraData = (HandlerExtraData)entry.ExtraData;
                             }
                             else
                             {
+                                if (entry != null && entry.ExtraData == null)
+                                {
+                                    if (archiveData.ContainsKey(entry.Sha1))
+                                    {
+                                        archiveData[entry.Sha1].RefCount--;
+                                        if (archiveData[entry.Sha1].RefCount == 0)
+                                        {
+                                            archiveData.TryRemove(entry.Sha1, out _);
+                                        }
+
+                                        numArchiveEntries--;
+                                    }
+                                    modifiedRes.TryRemove(resource.Name, out _);
+                                }
+
                                 entry = new ResAssetEntry();
                                 extraData = new HandlerExtraData();
 
@@ -478,12 +509,28 @@ namespace Frosty.ModSupport
                             HandlerExtraData extraData;
                             byte[] data = fmod.GetResourceData(resource);
 
-                            if (modifiedChunks.TryGetValue(guid, out ChunkAssetEntry entry))
+                            if (modifiedChunks.TryGetValue(guid, out ChunkAssetEntry entry) && entry?.ExtraData != null)
                             {
                                 extraData = (HandlerExtraData)entry.ExtraData;
                             }
                             else
                             {
+
+                                if (entry != null && entry.ExtraData == null)
+                                {
+                                    if (archiveData.ContainsKey(entry.Sha1))
+                                    {
+                                        archiveData[entry.Sha1].RefCount--;
+                                        if (archiveData[entry.Sha1].RefCount == 0)
+                                        {
+                                            archiveData.TryRemove(entry.Sha1, out _);
+                                        }
+
+                                        numArchiveEntries--;
+                                    }
+                                    modifiedChunks.TryRemove(guid, out _);
+                                }
+
                                 entry = new ChunkAssetEntry();
                                 extraData = new HandlerExtraData();
 
@@ -516,7 +563,8 @@ namespace Frosty.ModSupport
                             }
 
                             // merge new and old data together
-                            extraData.Data = extraData.Handler.Load(extraData.Data, data);
+                            if (extraData != null)
+                                extraData.Data = extraData.Handler.Load(extraData.Data, data);
                         }
                         else
                         {
@@ -1035,15 +1083,65 @@ namespace Frosty.ModSupport
             }
 
             // check for already running process
-            Process[] processes = Process.GetProcesses();
             string processName = ProfilesLibrary.ProfileName;
-            foreach (Process process in processes)
+            Process[] processes = Process.GetProcessesByName(processName);
+            try
             {
-                if (process.ProcessName.Equals(processName, StringComparison.OrdinalIgnoreCase))
+                if (processes.Length > 0)
                 {
-                    FrostyMessageBox.Show(string.Format("Unable to launch process as there is already a running process with process Id {0}", process.Id), "Frosty Toolsuite");
-                    return -1;
+                    string message = processes.Length == 1
+                        ? $"Unable to launch process as there is already a running process with process Id {processes[0].Id}.\r\n\r\nDo you want to force close it?"
+                        : $"Unable to launch process as there are already running processes with process Ids {string.Join(", ", processes.Select(p => p.Id))}.\r\n\r\nDo you want to force close them?";
+
+                    if (FrostyMessageBox.Show(message, "Frosty Toolsuite", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                    {
+                        return -1;
+                    }
+
+                    Logger.Log("Waiting for game process to exit");
+                    foreach (Process process in processes)
+                    {
+                        cancelToken.ThrowIfCancellationRequested();
+                        try
+                        {
+                            if (!process.HasExited)
+                                process.Kill();
+
+                            Stopwatch killWatch = Stopwatch.StartNew();
+                            while (!process.WaitForExit(100))
+                            {
+                                cancelToken.ThrowIfCancellationRequested();
+                                if (killWatch.ElapsedMilliseconds >= 30000)
+                                {
+                                    App.Logger.Log($"Timed out waiting for process {process.Id} to exit");
+                                    FrostyMessageBox.Show($"Timed out waiting for process {process.Id} to exit.\r\n\r\nPlease close the game manually.", "Frosty Toolsuite");
+                                    return -1;
+                                }
+                            }
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
+                        catch (Exception ex)
+                        {
+                            // Try one last time
+                            bool alreadyExited = false;
+                            try { alreadyExited = process.WaitForExit(500); } catch { }
+                            if (!alreadyExited)
+                            {
+                                App.Logger.Log($"Failed to kill process {process.Id}: {ex.Message}");
+                                FrostyMessageBox.Show($"Failed to kill process {process.Id}: {ex.Message}\r\n\r\nTry running Frosty as Administrator or close the game manually.", "Frosty Toolsuite");
+                                return -1;
+                            }
+                        }
+                    }
                 }
+            }
+            finally
+            {
+                foreach (Process process in processes)
+                    process.Dispose();
             }
 
             Stopwatch watch = new Stopwatch();
@@ -1818,7 +1916,7 @@ namespace Frosty.ModSupport
                     fi.MoveTo(fi.FullName.Replace(".exe", "_orig.exe"));
                 }
 
-                CopyFileIfRequired("thirdparty/fifaconfig.exe", fs.BasePath + "FIFASetup\\fifaconfig.exe");
+                CopyFileIfRequired("ThirdParty/fifaconfig.exe", fs.BasePath + "FIFASetup\\fifaconfig.exe");
             }
 
             // launch the game (redirecting to the modPath directory)
@@ -2306,6 +2404,13 @@ namespace Frosty.ModSupport
         private void CopyFileIfRequired(string source, string dest, bool checkLength = true)
         {
             FileInfo baseFi = new FileInfo(source);
+
+            if (source.StartsWith("ThirdParty", StringComparison.OrdinalIgnoreCase) && !baseFi.Exists)
+            {
+                App.Logger.LogWarning($"Skipped copying support file \"{source}\" because the file does not exist.");
+                return;
+            }
+            
             FileInfo modFi = new FileInfo(dest);
 
             // copy file if base file exists and recently modified. if checkLength, also check if different file size
