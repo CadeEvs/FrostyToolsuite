@@ -46,11 +46,13 @@ namespace FrostyModManager.Controls
         private const string PART_ModIcon = "PART_ModIcon";
         private const string PART_ModFilesListBox = "PART_ModFilesListBox";
         private const string PART_LoadingText = "PART_LoadingText";
+        private const string PART_ScreenshotsLayerRow = "PART_ScreenshotsLayerRow";
 
         private StackPanel screenshotPanel;
         private Image modIcon;
         private ListBox modFilesListBox;
         private TextBlock loadingText;
+        private RowDefinition screenshotsLayerRow;
 
         #region -- Properties --
 
@@ -87,6 +89,7 @@ namespace FrostyModManager.Controls
             modIcon = GetTemplateChild(PART_ModIcon) as Image;
             modFilesListBox = GetTemplateChild(PART_ModFilesListBox) as ListBox;
             loadingText = GetTemplateChild(PART_LoadingText) as TextBlock;
+            screenshotsLayerRow = GetTemplateChild(PART_ScreenshotsLayerRow) as RowDefinition;
 
             Loaded += FrostyModDescription_Loaded;
         }
@@ -115,6 +118,9 @@ namespace FrostyModManager.Controls
                         Image img = o as Image;
                         screenshotClicked?.Invoke(this, new ScreenshotButtonEventArgs(img.Source));
                     };
+                }
+                if (idx > 0) {
+                    screenshotsLayerRow.Height = new GridLength(100, GridUnitType.Pixel);
                 }
 
                 List<AffectedFileInfo> affectedFiles = new List<AffectedFileInfo>();
