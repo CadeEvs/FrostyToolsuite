@@ -132,11 +132,7 @@ namespace FrostyEditor.Windows
         {
             modTitle = ModSettings.Title ?? string.Empty;
             modAuthor = ModSettings.Author ?? string.Empty;
-            selectedCategoryIndex =
-                ModSettings.SelectedCategory >= 0
-                && ModSettings.SelectedCategory < categories.Count
-                ? ModSettings.SelectedCategory
-                : 0;
+            selectedCategoryIndex = categories.Contains(ModSettings.Category) ? categories.IndexOf(ModSettings.Category) : 0;
             modCategory = IsCustomCategory ? (ModSettings.Category ?? string.Empty) : categories[selectedCategoryIndex];
             modVersion = ModSettings.Version ?? string.Empty;
             modDescription = ModSettings.Description ?? string.Empty;
