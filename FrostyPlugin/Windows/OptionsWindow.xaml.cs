@@ -42,10 +42,6 @@ namespace Frosty.Core.Windows
     {
     }
 
-    public class FrostyIntComboDataEditor : FrostyCustomComboDataEditor<int, string>
-    {
-    }
-
     [DisplayName("Editor Options")]
     public class EditorOptionsData : OptionsExtension
     {
@@ -141,10 +137,9 @@ namespace Frosty.Core.Windows
 
         [Category("Mod Applying")]
         [DisplayName("Max Threads")]
-        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\nManually edit the config file to set a custom value.")]
-        [EbxFieldMeta(EbxFieldType.Struct)]
-        [Editor(typeof(FrostyIntComboDataEditor))]
-        public CustomComboData<int, string> MaxModApplyThreads { get; set; }
+        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\Suggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
+        [EbxFieldMeta(EbxFieldType.Int32)]
+        public int MaxModApplyThreads { get; set; } = Math.Min(2, Environment.ProcessorCount);
 
         [Category("Mod Applying")]
         [DisplayName("Lower Thread Priority")]
@@ -183,7 +178,7 @@ namespace Frosty.Core.Windows
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
             MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
 
-            MaxModApplyThreads = OptionsWindow.CreateModApplyThreadsComboData(Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount)));
+            MaxModApplyThreads = Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
             LowerModApplyThreadPriority = Config.Get<bool>("LowerModApplyThreadPriority", true);
 
             CommandLineArgs = Config.Get<string>("CommandLineArgs", "", ConfigScope.Game);
@@ -225,7 +220,7 @@ namespace Frosty.Core.Windows
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
-            Config.Add("MaxModApplyThreads", MaxModApplyThreads.SelectedValue, ConfigScope.Game);
+            Config.Add("MaxModApplyThreads", MaxModApplyThreads, ConfigScope.Game);
             Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
 
             Config.Add("CommandLineArgs", CommandLineArgs, ConfigScope.Game);
@@ -321,6 +316,11 @@ namespace Frosty.Core.Windows
 
         public override bool Validate()
         {
+            if (MaxModApplyThreads == 0 || MaxModApplyThreads < -1)
+            {
+                FrostyMessageBox.Show("Max Mod Applying Threads must be -1 (unlimited) or a positive integer.", "Frosty Editor");
+                return false;
+            }
             return true;
         }
 
@@ -411,10 +411,9 @@ namespace Frosty.Core.Windows
 
         [Category("Mod Applying")]
         [DisplayName("Max Threads")]
-        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\nManually edit the config file to set a custom value.")]
-        [EbxFieldMeta(EbxFieldType.Struct)]
-        [Editor(typeof(FrostyIntComboDataEditor))]
-        public CustomComboData<int, string> MaxModApplyThreads { get; set; }
+        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\Suggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
+        [EbxFieldMeta(EbxFieldType.Int32)]
+        public int MaxModApplyThreads { get; set; } = Math.Min(2, Environment.ProcessorCount);
 
         [Category("Mod Applying")]
         [DisplayName("Lower Thread Priority")]
@@ -450,7 +449,7 @@ namespace Frosty.Core.Windows
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
             MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
 
-            MaxModApplyThreads = OptionsWindow.CreateModApplyThreadsComboData(Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount)));
+            MaxModApplyThreads = Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
             LowerModApplyThreadPriority = Config.Get<bool>("LowerModApplyThreadPriority", true);
 
             //CollapseCategories = Config.Get("CollapseCategories", false);
@@ -473,7 +472,7 @@ namespace Frosty.Core.Windows
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
-            Config.Add("MaxModApplyThreads", MaxModApplyThreads.SelectedValue, ConfigScope.Game);
+            Config.Add("MaxModApplyThreads", MaxModApplyThreads, ConfigScope.Game);
             Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
 
             //Config.Add("CollapseCategories", CollapseCategories);
@@ -489,6 +488,11 @@ namespace Frosty.Core.Windows
 
         public override bool Validate()
         {
+            if (MaxModApplyThreads == 0 || MaxModApplyThreads < -1)
+            {
+                FrostyMessageBox.Show("Max Mod Applying Threads must be -1 (unlimited) or a positive integer.", "Frosty Mod Manager");
+                return false;
+            }
             return true;
         }
     }
@@ -503,56 +507,6 @@ namespace Frosty.Core.Windows
         public OptionsWindow()
         {
             InitializeComponent();
-        }
-
-        internal static CustomComboData<int, string> CreateModApplyThreadsComboData(int savedValue)
-        {
-            int cpuCount = Math.Max(1, Environment.ProcessorCount);
-            int defaultValue = Math.Min(2, cpuCount);
-
-            List<int> values = new List<int> { 1 };
-            List<string> names = new List<string> { cpuCount == 1 ? "1 (Max CPU Core)" : "1 - HDD / Low Memory" };
-
-            if (cpuCount >= 2)
-            {
-                values.Add(2);
-                names.Add(cpuCount == 2 ? "2 - SSD (Max CPU Cores)" : "2 - SSD (Default)");
-            }
-            if (cpuCount >= 4)
-            {
-                values.Add(4);
-                names.Add(cpuCount == 4 ? "4 - Fast SSD (Max CPU Cores)" : "4 - Fast SSD");
-            }
-            if (cpuCount >= 8)
-            {
-                values.Add(8);
-                names.Add(cpuCount == 8 ? "8 - Very Fast SSD (Max CPU Cores)" : "8 - Very Fast SSD");
-            }
-            if (!values.Contains(cpuCount))
-            {
-                values.Add(cpuCount);
-                names.Add($"{cpuCount} (Max CPU Cores)");
-            }
-
-            if (savedValue != -1 && (savedValue < 1 || savedValue > cpuCount))
-                savedValue = defaultValue;
-
-            if (savedValue > 0 && !values.Contains(savedValue))
-            {
-                int insertIndex = values.FindIndex(v => v > savedValue);
-                if (insertIndex == -1)
-                    insertIndex = values.Count;
-                values.Insert(insertIndex, savedValue);
-                names.Insert(insertIndex, $"{savedValue} (Custom)");
-            }
-
-            values.Add(-1);
-            names.Add("-1 - Unlimited (Not Recommended)");
-
-            return new CustomComboData<int, string>(values, names)
-            {
-                SelectedIndex = values.IndexOf(savedValue)
-            };
         }
 
         private void OptionsWindow_Loaded(object sender, RoutedEventArgs e)
