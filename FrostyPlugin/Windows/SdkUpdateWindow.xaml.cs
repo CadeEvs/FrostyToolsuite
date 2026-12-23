@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -29,12 +30,14 @@ namespace Frosty.Core.Windows
         public SdkUpdateTaskState State { get => state; set { state = value; NotifyPropertyChanged(); } }
         public string StatusMessage { get => statusMessage; set { statusMessage = value; NotifyPropertyChanged(); } }
         public string FailMessage { get => failMessage; set { failMessage = value; NotifyPropertyChanged(); } }
+        public CancellationToken CancelToken { get => token; set => token = value; }
         public TaskDelegate Task { get; set; }
 
         private string displayName;
         private SdkUpdateTaskState state;
         private string statusMessage;
         private string failMessage;
+        private CancellationToken token;
 
         public SdkUpdateTask()
         {
@@ -61,6 +64,7 @@ namespace Frosty.Core.Windows
     {
         public string ProfileName => ProfilesLibrary.DisplayName;
         private SdkUpdateTask failedTask = null;
+        private CancellationTokenSource cts;
 
         public SdkUpdateWindow(Window owner)
         {
@@ -73,30 +77,41 @@ namespace Frosty.Core.Windows
             pageOne.Visibility = Visibility.Collapsed;
             pageTwo.Visibility = Visibility.Visible;
 
+            cts = new CancellationTokenSource();
+            CancellationToken token = cts.Token;
+            
             // tasks to execute async
             List<SdkUpdateTask> tasks = new List<SdkUpdateTask>()
             {
-                new SdkUpdateTask() { DisplayName = "Waiting for process to become active", Task = OnDetectRunningProcess },
-                new SdkUpdateTask() { DisplayName = "Scanning for type info offset", Task = OnFindTypeInfoOffset },
-                new SdkUpdateTask() { DisplayName = "Dumping types from memory", Task = OnGatherTypesFromMemory },
-                new SdkUpdateTask() { DisplayName = "Cross referencing assets", Task = OnCrossReferenceAssets },
+                new SdkUpdateTask() { DisplayName = "Waiting for process to become active", Task = OnDetectRunningProcess, CancelToken = token },
+                new SdkUpdateTask() { DisplayName = "Scanning for type info offset", Task = OnFindTypeInfoOffset, CancelToken = token },
+                new SdkUpdateTask() { DisplayName = "Dumping types from memory", Task = OnGatherTypesFromMemory, CancelToken = token },
+                new SdkUpdateTask() { DisplayName = "Cross referencing assets", Task = OnCrossReferenceAssets, CancelToken = token },
                 new SdkUpdateTask() { DisplayName = "Creating SDK", Task = OnCreateSdk }
             };
             tasksListBox.ItemsSource = tasks;
 
             SdkUpdateState state = new SdkUpdateState();
 
-            foreach (var task in tasks)
+            try
             {
-                // set current task to active and execute
-                task.State = SdkUpdateTaskState.Active;
-                await Task.Run(() => { task.Task(task, state); });
-
-                if (task.State == SdkUpdateTaskState.CompletedFail)
+                foreach (var task in tasks)
                 {
-                    failedTask = task;
-                    break;
+                    token.ThrowIfCancellationRequested();
+                    // set current task to active and execute
+                    task.State = SdkUpdateTaskState.Active;
+                    await Task.Run(() => { task.Task(task, state); }, token);
+
+                    if (task.State == SdkUpdateTaskState.CompletedFail)
+                    {
+                        failedTask = task;
+                        break;
+                    }
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
 
             successMessage.Visibility = (failedTask == null) ? Visibility.Visible : Visibility.Collapsed;
@@ -121,13 +136,17 @@ namespace Frosty.Core.Windows
 
             while (true)
             {
+                task.CancelToken.ThrowIfCancellationRequested();
                 foreach (var process in Process.GetProcesses())
                 {
+                    task.CancelToken.ThrowIfCancellationRequested();
                     try
                     {
                         string processFilename = process.MainModule?.ModuleName;
                         if (string.IsNullOrEmpty(processFilename))
                             continue;
+                        
+                        task.CancelToken.ThrowIfCancellationRequested();
 
                         FileInfo fi = new FileInfo(processFilename);
                         if (fi.Name.IndexOf(ProfilesLibrary.ProfileName, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -135,6 +154,7 @@ namespace Frosty.Core.Windows
                             foundProcess = process;
                             break;
                         }
+                        task.CancelToken.ThrowIfCancellationRequested();
                     }
                     catch (Exception)
                     {
@@ -150,8 +170,12 @@ namespace Frosty.Core.Windows
 
                 if (foundProcess != null)
                 {
+                    task.CancelToken.ThrowIfCancellationRequested();
                     while (foundProcess.MainWindowHandle == IntPtr.Zero)
+                    {
+                        task.CancelToken.ThrowIfCancellationRequested();
                         System.Threading.Thread.Sleep(TimeSpan.FromSeconds(1));
+                    }
 
                     updateState.Process = foundProcess;
                     task.StatusMessage = foundProcess.ProcessName;
@@ -168,15 +192,18 @@ namespace Frosty.Core.Windows
         /// </summary>
         private bool OnFindTypeInfoOffset(SdkUpdateTask task, object state)
         {
+            task.CancelToken.ThrowIfCancellationRequested();
             SdkUpdateState updateState = state as SdkUpdateState;
-            long startAddress = updateState.Process.MainModule.BaseAddress.ToInt64();
-
-            MemoryReader reader = new MemoryReader(updateState.Process, startAddress);
-            if (reader == null)
+            if (updateState?.Process.MainModule == null)
             {
                 task.State = SdkUpdateTaskState.CompletedFail;
                 return false;
             }
+            long startAddress = updateState.Process.MainModule.BaseAddress.ToInt64();
+            
+            task.CancelToken.ThrowIfCancellationRequested();
+            MemoryReader reader = new MemoryReader(updateState.Process, startAddress);
+
 
             string[] patterns = new string[]
             {
@@ -188,26 +215,31 @@ namespace Frosty.Core.Windows
             IList<long> offsets = null;
             foreach (var pattern in patterns)
             {
+                task.CancelToken.ThrowIfCancellationRequested();
                 reader.Position = startAddress;
                 offsets = reader.scan(pattern);
                 if (offsets.Count != 0)
                     break;
             }
 
-            if (offsets.Count == 0)
+            if (offsets?.Count == 0 || offsets == null)
             {
                 task.State = SdkUpdateTaskState.CompletedFail;
                 task.FailMessage = "Unable to find the first type info offset";
                 return false;
             }
 
+            task.CancelToken.ThrowIfCancellationRequested();
+            
             reader.Position = offsets[0] + 3;
             int newValue = reader.ReadInt();
             reader.Position = offsets[0] + 3 + newValue + 4;
             updateState.TypeInfoOffset = reader.ReadLong();
 
+            task.CancelToken.ThrowIfCancellationRequested();
+            
             task.State = SdkUpdateTaskState.CompletedSuccessful;
-            task.StatusMessage = string.Format("0x{0}", updateState.TypeInfoOffset.ToString("X8"));
+            task.StatusMessage = $"0x{updateState.TypeInfoOffset:X8}";
             return true;
         }
 
@@ -216,9 +248,12 @@ namespace Frosty.Core.Windows
         /// </summary>
         private bool OnGatherTypesFromMemory(SdkUpdateTask task, object state)
         {
+            task.CancelToken.ThrowIfCancellationRequested();
             SdkUpdateState updateState = state as SdkUpdateState;
 
+            task.CancelToken.ThrowIfCancellationRequested();
             updateState.Creator = new ClassesSdkCreator(updateState);
+            task.CancelToken.ThrowIfCancellationRequested();
             bool retCode = updateState.Creator.GatherTypeInfos(task);
 
             task.State = retCode ? SdkUpdateTaskState.CompletedSuccessful : SdkUpdateTaskState.CompletedFail;
@@ -230,6 +265,7 @@ namespace Frosty.Core.Windows
         /// </summary>
         private bool OnCrossReferenceAssets(SdkUpdateTask task, object state)
         {
+            task.CancelToken.ThrowIfCancellationRequested();
             SdkUpdateState updateState = state as SdkUpdateState;
             bool retCode = updateState.Creator.CrossReferenceAssets(task);
 
@@ -242,11 +278,23 @@ namespace Frosty.Core.Windows
         /// </summary>
         private bool OnCreateSdk(SdkUpdateTask task, object state)
         {
+            Dispatcher.Invoke(() =>
+            {
+                cancelButton.IsEnabled = false;
+            });
             SdkUpdateState updateState = state as SdkUpdateState;
             bool retCode = updateState.Creator.CreateSDK();
 
-            task.State = (retCode) ? SdkUpdateTaskState.CompletedSuccessful : SdkUpdateTaskState.CompletedFail;
+            task.State = retCode ? SdkUpdateTaskState.CompletedSuccessful : SdkUpdateTaskState.CompletedFail;
             return retCode;
+        }
+
+        private void QuitButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            cts?.Cancel();
+            App.Logger.LogWarning($"Profile SDK update cancelled/skipped. Current version {TypeLibrary.GetSdkVersion()}, target version {App.FileSystem.Head}.");
+            DialogResult = false;
+            Close();
         }
     }
 }
