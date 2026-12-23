@@ -22,7 +22,7 @@ The most advanced modding platform for games running on DICE's Frostbite game en
 
 Original source code in this repository is licensed under the [GNU General Public License v3.0](./LICENSE).
 
-### Explain like I’m 8
+### Summary
 
 > [!CAUTION]
 > This section is provided for general summary purposes only, not an official legal text.
