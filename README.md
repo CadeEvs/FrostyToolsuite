@@ -12,7 +12,7 @@ The most advanced modding platform for games running on DICE's Frostbite game en
 > Only build the projects themselves, never the solution.
 
 1. [Install Git - GitHub Git Guides](https://github.com/git-guides/install-git)
-2. [Cloning a repository - GitHub Docs](https://docs.github.com/repositories/creating-and-managing-repositories/cloning-a-repository#about-cloning-a-repository)
+2. [Cloning a repository - GitHub Docs](https://docs.github.com/repositories/creating-and-managing-repositories/cloning-a-repository)
 3. [Get started with .NET Framework - Microsoft Learn](https://learn.microsoft.com/dotnet/framework/get-started/)
 
 > [!IMPORTANT]
