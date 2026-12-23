@@ -51,7 +51,7 @@ As a special exception under Section 7 of the GPL v3.0, you are allowed to compi
 
 2. External game or middleware runtime libraries loaded dynamically from local game installation.
 
-You may distribute resulting binaries without providing Corresponding Source for those excluded components by following rules of their copyright holder, as long as you comply with the GPL v3.0 for the rest of the software.
+This exception waives the GPL v3.0 Corresponding Source requirement for those excluded components when distributing Frosty binaries, provided you comply with the GPL v3.0 for the rest of the software and follow each excluded component's own license terms.
 
 ### Trademarks
 
