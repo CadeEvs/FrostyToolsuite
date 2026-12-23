@@ -1,6 +1,6 @@
 [Credits]
 
-Project: Json.NET (Newtonsoft.Json)
+Project: Newtonsoft.Json (Json.NET)
 Copyright (c) 2007 James Newton-King
 License (MIT): https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md
 
