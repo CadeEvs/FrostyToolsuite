@@ -1,14 +1,22 @@
-# FrostyToolsuite
+> [!NOTE]
+> This repository is for legacy Frosty v1 and is in maintenance mode, no longer under active feature development.
+> 
+> Active development has moved to [Frosty v2](https://github.com/FrostyToolsuite/FrostyToolsuite).
+
+# Frosty Toolsuite
 The most advanced modding platform for games running on DICE's Frostbite game engine.
 
 ## Setup
 
-1. Download Git https://git-scm.com/download/win.
-2. Create an empty folder, go inside it, right click an empty space and hit "Git Bash Here". That should open up a command prompt.
-3. Press the green "Code" button in the repository and copy the text under "HTTPS".
-4. Type out ``git clone -b 1.0.6 <HTTPS code>`` in the command prompt and hit enter. This should clone the project files into the folder.
-5. Open the solution (found under FrostyEditor) with Visual Studio 2019, and make sure the project is set to ``DeveloperDebug`` and ``x64``. Close out of retarget window if prompted.
-6. Only build the projects themselves, never the solution.
+> [!TIP]
+> Only build the projects themselves, never the solution.
+
+1. [Install Git - GitHub Git Guides](https://github.com/git-guides/install-git)
+2. [Cloning a repository - GitHub Docs](https://docs.github.com/repositories/creating-and-managing-repositories/cloning-a-repository#about-cloning-a-repository)
+3. [Get started with .NET Framework - Microsoft Learn](https://learn.microsoft.com/dotnet/framework/get-started/)
+
+> [!IMPORTANT]
+> Solution file is located under `FrostyEditor/FrostyEditor.sln`
 
 ## License & Legal
 
