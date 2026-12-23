@@ -137,7 +137,7 @@ namespace Frosty.Core.Windows
 
         [Category("Mod Applying")]
         [DisplayName("Max Threads")]
-        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\Suggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
+        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\nSuggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
         [EbxFieldMeta(EbxFieldType.Int32)]
         public int MaxModApplyThreads { get; set; } = Math.Min(2, Environment.ProcessorCount);
 
@@ -411,7 +411,7 @@ namespace Frosty.Core.Windows
 
         [Category("Mod Applying")]
         [DisplayName("Max Threads")]
-        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\Suggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
+        [Description("Maximum number of threads used when applying mods.\r\nToo high may cause system lag and slower apply speed, and too low will also reduce apply speed.\r\nSuggest 1 for HDD or Low Memory, 2 for SSD, 4+ for fast SSD, -1 for unlimited (not recommended).\r\nDefault: 2")]
         [EbxFieldMeta(EbxFieldType.Int32)]
         public int MaxModApplyThreads { get; set; } = Math.Min(2, Environment.ProcessorCount);
 
