@@ -75,32 +75,26 @@ License: NVIDIA GameWorks Binary SDK License
 Project: Icons8
 License (Creative Commons Attribution-NoDerivs 3.0 Unported): https://creativecommons.org/licenses/by-nd/3.0/
 Website: https://icons8.com
+
 [Contributors]
 CadeEvs
 wannkunstbeikor
 Dyvinia
 CosmicDreamsOfCode
-Brawltendo
-MrJTGaming
-KrrKsThunder
-AllyJaxx
-Petrifyingz
-Mophead01
-zhpete
-mlg556
-NatalieWhatever
-Clonedelta
 NM-20
-NoOneOfSignificance
 Ywingpilot2
 BreakfastBrainz2
 shoushou1106
+Mophead01
+KrrKsThunder
+AllyJaxx
+Brawltendo
+MrJtGaming
+NoOneOfSignificance
+zhpete
+Clonedelta
 HerXayah
 t3m1X
-KittySkin
-cmathew
-MagixGames
-AdamRaichu
 
 [Acknowledgements]
 Special thanks to GalaxyMan2015: without his years of work and dedication, Frosty would not exist and Frostbite modding would very well still be in the dark ages. Thanks GMan!
