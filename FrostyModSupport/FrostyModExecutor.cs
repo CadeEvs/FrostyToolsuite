@@ -244,43 +244,28 @@ namespace Frosty.ModSupport
                 CancellationToken = cancelToken
             };
 
-            try
-            {
-                Action<T> wrappedBody = lowerModApplyThreadPriority
-                    ? item =>
+            Action<T> wrappedBody = lowerModApplyThreadPriority
+                ? item =>
+                {
+                    // Prevent freezing the whole PC in case user set to max threads
+                    // This will make applying slightly slower (to reduce lag) when window lost focus, for example user switched to browser and watching video
+                    ThreadPriority prevPriority = Thread.CurrentThread.Priority;
+                    Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+                    try
                     {
-                        // Prevent freezing the whole PC in case user set to max threads
-                        // This will make applying slightly slower (to reduce lag) when window lost focus, for example user switched to browser and watching video
-                        ThreadPriority prevPriority = Thread.CurrentThread.Priority;
-                        Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
-                        try
-                        {
-                            body(item);
-                        }
-                        finally
-                        {
-                            Thread.CurrentThread.Priority = prevPriority;
-                        }
+                        body(item);
                     }
-                    : body;
+                    finally
+                    {
+                        Thread.CurrentThread.Priority = prevPriority;
+                    }
+                }
+                : body;
 
-                if (noBuffering)
-                    Parallel.ForEach(Partitioner.Create(source, EnumerablePartitionerOptions.NoBuffering), options,
-                        wrappedBody);
-                else
-                    Parallel.ForEach(source, options, wrappedBody);
-            }
-            catch (AggregateException ex)
-            {
-                // Capture real exception instead of saying one or more errors occurred.
-                AggregateException flattened = ex.Flatten();
-                Exception inner = flattened.InnerExceptions
-                                      .FirstOrDefault(e => !(e is OperationCanceledException)) ??
-                                  flattened.InnerException;
-                if (inner != null)
-                    ExceptionDispatchInfo.Capture(inner).Throw();
-                throw;
-            }
+            if (noBuffering)
+                Parallel.ForEach(Partitioner.Create(source, EnumerablePartitionerOptions.NoBuffering), options, wrappedBody);
+            else
+                Parallel.ForEach(source, options, wrappedBody);
         }
 
         private long GetSuperBundleFileSize(string superBundle)
