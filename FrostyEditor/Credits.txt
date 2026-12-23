@@ -31,7 +31,7 @@ License (MIT): https://www.lua.org/license.html
 
 Project: FFmpeg (avcodec, avformat, avutil, swresample)
 Copyright (c) 2000-2018 FFmpeg Project
-License (GPL v2.1 or later): https://ffmpeg.org/legal.html
+License (LGPL v2.1 or later): https://ffmpeg.org/legal.html
 Source / Website: https://ffmpeg.org
 
 Project: ealayer3
