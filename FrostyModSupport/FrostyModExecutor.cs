@@ -241,7 +241,7 @@ namespace Frosty.ModSupport
             ParallelOptions options = new ParallelOptions
             {
                 MaxDegreeOfParallelism = maxModApplyThreads,
-                CancellationToken = cancelToken // Cancel token is passed inside ParallelOptions
+                CancellationToken = cancelToken
             };
 
             try
