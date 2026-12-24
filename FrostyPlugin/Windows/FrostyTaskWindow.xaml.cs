@@ -83,7 +83,7 @@ namespace Frosty.Core.Windows
 
             Owner = owner;
             TaskLogger = new FrostyTaskLogger(this);
-            Loaded += FrostyTaskWindow_Loaded;
+            ContentRendered += FrostyTaskWindow_ContentRendered;
 
             // ensure the current MainWindow has a TaskbarItemInfo assigned
             if (Application.Current.MainWindow.TaskbarItemInfo == null)
@@ -124,8 +124,10 @@ namespace Frosty.Core.Windows
             _cancelCallback(this);
         }
 
-        private async void FrostyTaskWindow_Loaded(object sender, RoutedEventArgs e)
+        private async void FrostyTaskWindow_ContentRendered(object sender, EventArgs e)
         {
+            ContentRendered -= FrostyTaskWindow_ContentRendered;
+
             await Task.Run(() =>
             {
                 _callback(this);
