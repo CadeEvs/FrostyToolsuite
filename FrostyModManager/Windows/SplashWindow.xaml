@@ -13,7 +13,7 @@
         <WindowChrome CaptionHeight="0"
                       ResizeBorderThickness="0"
                       CornerRadius="0"
-                      GlassFrameThickness="1"
+                      GlassFrameThickness="0"
                       UseAeroCaptionButtons="False"
                       NonClientFrameEdges="None" />
     </WindowChrome.WindowChrome>
