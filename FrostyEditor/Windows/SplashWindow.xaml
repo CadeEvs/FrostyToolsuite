@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         Title="Frosty Editor" Height="200" Width="600"
         WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" Background="{StaticResource WindowBackground}"
-        Loaded="Window_Loaded" Icon="/FrostyEditor;component/AppIcon.ico">
+        Loaded="Window_Loaded" ContentRendered="Window_ContentRendered" Icon="/FrostyEditor;component/AppIcon.ico">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0"
                       ResizeBorderThickness="0"
