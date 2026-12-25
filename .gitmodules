@@ -1,0 +1,3 @@
+[submodule "Plugins/Swbf2MergerPlugin"]
+	path = Plugins/Swbf2MergerPlugin
+	url = https://github.com/Mophead01/Swbf2MergerPlugin

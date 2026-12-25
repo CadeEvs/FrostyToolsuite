@@ -16,6 +16,7 @@
 Plugin Changes
 - Fixed importing over duplicated Atlas textures (#334)
 - Added support for new ShaderBlockDepot items (#370)
+- Added Swbf2MergerPlugin
 
 v1.0.6.3
 --------
