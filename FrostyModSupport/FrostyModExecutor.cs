@@ -216,26 +216,32 @@ namespace Frosty.ModSupport
         private int maxModApplyThreads = Config.Get("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
         private bool lowerModApplyThreadPriority = Config.Get("LowerModApplyThreadPriority", true);
 
+        private void ForEachSequential<T>(IEnumerable<T> source, CancellationToken cancelToken, Action<T> body)
+        {
+            ThreadPriority prevPriority = Thread.CurrentThread.Priority;
+            if (lowerModApplyThreadPriority)
+                Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+            try
+            {
+                foreach (T item in source)
+                {
+                    cancelToken.ThrowIfCancellationRequested();
+                    body(item);
+                }
+            }
+            finally
+            {
+                if (lowerModApplyThreadPriority)
+                    Thread.CurrentThread.Priority = prevPriority;
+            }
+            return;
+        }
+
         private void ForEachParallel<T>(IEnumerable<T> source, CancellationToken cancelToken, Action<T> body, bool noBuffering = false)
         {
             if (maxModApplyThreads == 1)
             {
-                ThreadPriority prevPriority = Thread.CurrentThread.Priority;
-                if (lowerModApplyThreadPriority)
-                    Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
-                try
-                {
-                    foreach (T item in source)
-                    {
-                        cancelToken.ThrowIfCancellationRequested();
-                        body(item);
-                    }
-                }
-                finally
-                {
-                    if (lowerModApplyThreadPriority)
-                        Thread.CurrentThread.Priority = prevPriority;
-                }
+                ForEachSequential(source, cancelToken, body);
                 return;
             }
 
@@ -331,7 +337,7 @@ namespace Frosty.ModSupport
             }
 
 
-            ForEachParallel(fmod.Resources, cancelToken, resource =>
+            ForEachSequential(fmod.Resources, cancelToken, resource =>
             {
                 // pull existing bundles from asset manager
                 HashSet<int> bundles = new HashSet<int>();
@@ -1314,7 +1320,7 @@ namespace Frosty.ModSupport
                 assetEntries.AddRange(modifiedChunks.Values);
 
                 int currentResource = 0;
-                ForEachParallel(assetEntries, cancelToken, entry =>
+                ForEachSequential(assetEntries, cancelToken, entry =>
                 {
                     if (entry.ExtraData is HandlerExtraData handlerExtaData)
                     {
@@ -1323,7 +1329,7 @@ namespace Frosty.ModSupport
                         if (!archiveData.TryAdd(entry.Sha1, new ArchiveInfo() { Data = data, RefCount = 1 }))
                             archiveData[entry.Sha1].RefCount++;
                     }
-                    ReportProgress(Interlocked.Increment(ref currentResource), assetEntries.Count);
+                    ReportProgress(++currentResource, assetEntries.Count);
                 });
 
                 // process any new resources added during custom handler modification
