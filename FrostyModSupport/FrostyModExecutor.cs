@@ -1235,7 +1235,7 @@ namespace Frosty.ModSupport
 
                 // check if the mod data needs recreating
                 // ie. mod change or patch
-                if (!IsSamePatch(modDataPath + patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
+                if (!IsSamePatch(modDataPath, patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
                     needsModding = true;
             }
 
@@ -1468,7 +1468,8 @@ namespace Frosty.ModSupport
                         FrostyMessageBox.Show("Frosty needs to generate symbolic links, please ensure that you accept this so you don't have to regenerate ModData.", "Frosty Editor");
                         if (!RunSymbolicLinkProcess(cmdArgs))
                         {
-                            Directory.Delete(modDataPath, true);
+                            if (Directory.Exists(modDataPath))
+                                Directory.Delete(modDataPath, true);
                             FrostyMessageBox.Show("One ore more symbolic links could not be created, please restart tool as Administrator and ensure your storage drive is formatted to NTFS (not exFAT).", "Frosty Editor");
                             return -1;
                         }
@@ -2327,15 +2328,15 @@ namespace Frosty.ModSupport
             return false;
         }
 
-        private bool IsSamePatch(string modPath)
+        private bool IsSamePatch(string modDataPath, string patchPath)
         {
             string baseLayoutPath = fs.ResolvePath("native_patch/layout.toc");
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                 baseLayoutPath = fs.ResolvePath("native_data/layout.toc");
 
-            string modLayoutPath = modPath + "/layout.toc";
+            string modLayoutPath = Path.Combine(modDataPath, patchPath, "layout.toc");
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
-                modLayoutPath = Directory.GetParent(modPath).FullName + "/Data/layout.toc";
+                modLayoutPath = Path.Combine(modDataPath, "Data", "layout.toc");
             //modLayoutPath = modPath + "../Data/layout.toc";
 
             if (!File.Exists(baseLayoutPath))
@@ -2359,14 +2360,16 @@ namespace Frosty.ModSupport
                 if (patchHead == 0xBDFB3 && modHead != patchHead)
                 {
                     // SWBF2 new layout requires completely rebuilding ModData from scratch
-                    Directory.Delete(modPath + "../", true);
+                    if (Directory.Exists(modDataPath))
+                        Directory.Delete(modDataPath, true);
                     return false;
                 }
             }
 
             if (modHead != patchHead)
             {
-                Directory.Delete(modPath + "../", true);
+                if (Directory.Exists(modDataPath))
+                    Directory.Delete(modDataPath, true);
                 return false;
             }
 
