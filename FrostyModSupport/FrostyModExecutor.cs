@@ -392,8 +392,11 @@ namespace Frosty.ModSupport
                                 // the rest of the chunk will be populated via the handler
 
                                 ICustomActionHandler handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
-                                if (handler != null)
-                                    extraData.Handler = handler;
+                                if (handler == null)
+                                {
+                                    throw new Exception($"No custom handler found for resource: {resource.Name}" of type {resource.Handler});
+                                }
+                                extraData.Handler = handler;
 
                                 // add in existing bundles
                                 var ebxEntry = am.GetEbxEntry(resource.Name);
@@ -500,8 +503,11 @@ namespace Frosty.ModSupport
                                 // the rest of the chunk will be populated via the handler
 
                                 ICustomActionHandler handler = App.PluginManager.GetCustomHandler((ResourceType)entry.ResType);
-                                if (handler != null)
-                                    extraData.Handler = handler;
+                                if (handler == null)
+                                {
+                                    throw new Exception($"No custom handler found for resource: {resource.Name}" of type {resource.Handler});
+                                }
+                                extraData.Handler = handler;
 
                                 // add in existing bundles
                                 var resEntry = am.GetResEntry(resource.Name);
@@ -621,8 +627,11 @@ namespace Frosty.ModSupport
                                 else
                                 {
                                     ICustomActionHandler handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
-                                    if (handler != null)
-                                        extraData.Handler = handler;
+                                    if (handler == null)
+                                    {
+                                        throw new Exception($"No custom handler found for resource: {resource.Name}" of type {resource.Handler});
+                                    }
+                                    extraData.Handler = handler;
                                 }
 
                                 // add in existing bundles
