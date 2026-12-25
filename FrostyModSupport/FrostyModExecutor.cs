@@ -394,7 +394,7 @@ namespace Frosty.ModSupport
                                 ICustomActionHandler handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
                                 if (handler == null)
                                 {
-                                    throw new Exception($"No custom handler found for resource: {resource.Name}" of type {resource.Handler});
+                                    throw new Exception($"No custom handler found for resource: {resource.Name} of type {resource.Handler}");
                                 }
                                 extraData.Handler = handler;
 
@@ -505,7 +505,7 @@ namespace Frosty.ModSupport
                                 ICustomActionHandler handler = App.PluginManager.GetCustomHandler((ResourceType)entry.ResType);
                                 if (handler == null)
                                 {
-                                    throw new Exception($"No custom handler found for resource: {resource.Name}" of type {resource.Handler});
+                                    throw new Exception($"No custom handler found for resource: {resource.Name} of type {resource.Handler}");
                                 }
                                 extraData.Handler = handler;
 
@@ -629,7 +629,7 @@ namespace Frosty.ModSupport
                                     ICustomActionHandler handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
                                     if (handler == null)
                                     {
-                                        throw new Exception($"No custom handler found for resource: {resource.Name}" of type {resource.Handler});
+                                        throw new Exception($"No custom handler found for resource: {resource.Name} of type {resource.Handler}");
                                     }
                                     extraData.Handler = handler;
                                 }
