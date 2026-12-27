@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Threading;
 
 namespace Frosty.ModSupport
@@ -964,10 +963,6 @@ namespace Frosty.ModSupport
                                         chunkAssetInfo.Add(info);
                                     }
                                 }
-
-                                // high degree of parallelism can fuck up res order, which apparently matters,
-                                // so we need to sort here
-                                resAssetInfo = resAssetInfo.OrderBy(a => (uint)a.Asset.GetValue<int>("resType")).ToList();
                                 
                                 totalAssetInfo.AddRange(ebxAssetInfo);
                                 totalAssetInfo.AddRange(resAssetInfo);
