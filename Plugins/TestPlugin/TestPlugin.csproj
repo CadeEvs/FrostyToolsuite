@@ -35,11 +35,7 @@
     <DefineConstants>TRACE</DefineConstants>
     <Optimize>true</Optimize>
   </PropertyGroup>
-  
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec Command='xcopy /Y "$(TargetPath)" "$(SolutionDir)$(OutDir)Plugins\"' />
-  </Target>
-  
+
   <ItemGroup>
     <Reference Include="SharpDX">
       <HintPath>..\..\FrostyEditor\ThirdParty\SharpDX.dll</HintPath>

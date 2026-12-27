@@ -8,12 +8,12 @@
         mc:Ignorable="d"
         Title="Frosty Mod Manager" Height="200" Width="600"
         WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" Background="{StaticResource WindowBackground}"
-        Loaded="Window_Loaded" Icon="/FrostyModManager;component/AppIcon.ico">
+        Loaded="Window_Loaded" ContentRendered="Window_ContentRendered" Icon="/FrostyModManager;component/AppIcon.ico">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0"
                       ResizeBorderThickness="0"
                       CornerRadius="0"
-                      GlassFrameThickness="1"
+                      GlassFrameThickness="0"
                       UseAeroCaptionButtons="False"
                       NonClientFrameEdges="None" />
     </WindowChrome.WindowChrome>

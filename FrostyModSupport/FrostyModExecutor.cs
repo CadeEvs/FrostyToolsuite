@@ -216,26 +216,32 @@ namespace Frosty.ModSupport
         private int maxModApplyThreads = Config.Get("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
         private bool lowerModApplyThreadPriority = Config.Get("LowerModApplyThreadPriority", true);
 
+        private void ForEachSequential<T>(IEnumerable<T> source, CancellationToken cancelToken, Action<T> body)
+        {
+            ThreadPriority prevPriority = Thread.CurrentThread.Priority;
+            if (lowerModApplyThreadPriority)
+                Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
+            try
+            {
+                foreach (T item in source)
+                {
+                    cancelToken.ThrowIfCancellationRequested();
+                    body(item);
+                }
+            }
+            finally
+            {
+                if (lowerModApplyThreadPriority)
+                    Thread.CurrentThread.Priority = prevPriority;
+            }
+            return;
+        }
+
         private void ForEachParallel<T>(IEnumerable<T> source, CancellationToken cancelToken, Action<T> body, bool noBuffering = false)
         {
             if (maxModApplyThreads == 1)
             {
-                ThreadPriority prevPriority = Thread.CurrentThread.Priority;
-                if (lowerModApplyThreadPriority)
-                    Thread.CurrentThread.Priority = ThreadPriority.BelowNormal;
-                try
-                {
-                    foreach (T item in source)
-                    {
-                        cancelToken.ThrowIfCancellationRequested();
-                        body(item);
-                    }
-                }
-                finally
-                {
-                    if (lowerModApplyThreadPriority)
-                        Thread.CurrentThread.Priority = prevPriority;
-                }
+                ForEachSequential(source, cancelToken, body);
                 return;
             }
 
@@ -331,7 +337,7 @@ namespace Frosty.ModSupport
             }
 
 
-            ForEachParallel(fmod.Resources, cancelToken, resource =>
+            ForEachSequential(fmod.Resources, cancelToken, resource =>
             {
                 // pull existing bundles from asset manager
                 HashSet<int> bundles = new HashSet<int>();
@@ -386,8 +392,11 @@ namespace Frosty.ModSupport
                                 // the rest of the chunk will be populated via the handler
 
                                 ICustomActionHandler handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
-                                if (handler != null)
-                                    extraData.Handler = handler;
+                                if (handler == null)
+                                {
+                                    throw new Exception($"No custom handler found for resource: {resource.Name} of type {resource.Handler}");
+                                }
+                                extraData.Handler = handler;
 
                                 // add in existing bundles
                                 var ebxEntry = am.GetEbxEntry(resource.Name);
@@ -494,8 +503,11 @@ namespace Frosty.ModSupport
                                 // the rest of the chunk will be populated via the handler
 
                                 ICustomActionHandler handler = App.PluginManager.GetCustomHandler((ResourceType)entry.ResType);
-                                if (handler != null)
-                                    extraData.Handler = handler;
+                                if (handler == null)
+                                {
+                                    throw new Exception($"No custom handler found for resource: {resource.Name} of type {resource.Handler}");
+                                }
+                                extraData.Handler = handler;
 
                                 // add in existing bundles
                                 var resEntry = am.GetResEntry(resource.Name);
@@ -615,8 +627,11 @@ namespace Frosty.ModSupport
                                 else
                                 {
                                     ICustomActionHandler handler = App.PluginManager.GetCustomHandler((uint)resource.Handler);
-                                    if (handler != null)
-                                        extraData.Handler = handler;
+                                    if (handler == null)
+                                    {
+                                        throw new Exception($"No custom handler found for resource: {resource.Name} of type {resource.Handler}");
+                                    }
+                                    extraData.Handler = handler;
                                 }
 
                                 // add in existing bundles
@@ -1229,7 +1244,7 @@ namespace Frosty.ModSupport
 
                 // check if the mod data needs recreating
                 // ie. mod change or patch
-                if (!IsSamePatch(modDataPath + patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
+                if (!IsSamePatch(modDataPath, patchPath) || !oldModInfoList.SequenceEqual(currentModInfoList))
                     needsModding = true;
             }
 
@@ -1314,7 +1329,7 @@ namespace Frosty.ModSupport
                 assetEntries.AddRange(modifiedChunks.Values);
 
                 int currentResource = 0;
-                ForEachParallel(assetEntries, cancelToken, entry =>
+                ForEachSequential(assetEntries, cancelToken, entry =>
                 {
                     if (entry.ExtraData is HandlerExtraData handlerExtaData)
                     {
@@ -1323,7 +1338,7 @@ namespace Frosty.ModSupport
                         if (!archiveData.TryAdd(entry.Sha1, new ArchiveInfo() { Data = data, RefCount = 1 }))
                             archiveData[entry.Sha1].RefCount++;
                     }
-                    ReportProgress(Interlocked.Increment(ref currentResource), assetEntries.Count);
+                    ReportProgress(++currentResource, assetEntries.Count);
                 });
 
                 // process any new resources added during custom handler modification
@@ -1462,7 +1477,8 @@ namespace Frosty.ModSupport
                         FrostyMessageBox.Show("Frosty needs to generate symbolic links, please ensure that you accept this so you don't have to regenerate ModData.", "Frosty Editor");
                         if (!RunSymbolicLinkProcess(cmdArgs))
                         {
-                            Directory.Delete(modDataPath, true);
+                            if (Directory.Exists(modDataPath))
+                                Directory.Delete(modDataPath, true);
                             FrostyMessageBox.Show("One ore more symbolic links could not be created, please restart tool as Administrator and ensure your storage drive is formatted to NTFS (not exFAT).", "Frosty Editor");
                             return -1;
                         }
@@ -2321,15 +2337,15 @@ namespace Frosty.ModSupport
             return false;
         }
 
-        private bool IsSamePatch(string modPath)
+        private bool IsSamePatch(string modDataPath, string patchPath)
         {
             string baseLayoutPath = fs.ResolvePath("native_patch/layout.toc");
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
                 baseLayoutPath = fs.ResolvePath("native_data/layout.toc");
 
-            string modLayoutPath = modPath + "/layout.toc";
+            string modLayoutPath = Path.Combine(modDataPath, patchPath, "layout.toc");
             if (ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield5)
-                modLayoutPath = Directory.GetParent(modPath).FullName + "/Data/layout.toc";
+                modLayoutPath = Path.Combine(modDataPath, "Data", "layout.toc");
             //modLayoutPath = modPath + "../Data/layout.toc";
 
             if (!File.Exists(baseLayoutPath))
@@ -2353,14 +2369,16 @@ namespace Frosty.ModSupport
                 if (patchHead == 0xBDFB3 && modHead != patchHead)
                 {
                     // SWBF2 new layout requires completely rebuilding ModData from scratch
-                    Directory.Delete(modPath + "../", true);
+                    if (Directory.Exists(modDataPath))
+                        Directory.Delete(modDataPath, true);
                     return false;
                 }
             }
 
             if (modHead != patchHead)
             {
-                Directory.Delete(modPath + "../", true);
+                if (Directory.Exists(modDataPath))
+                    Directory.Delete(modDataPath, true);
                 return false;
             }
 

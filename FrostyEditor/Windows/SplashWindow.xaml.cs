@@ -27,8 +27,16 @@ namespace FrostyEditor.Windows
             TaskbarItemInfo = new System.Windows.Shell.TaskbarItemInfo();
         }
 
-        private async void Window_Loaded(object sender, RoutedEventArgs e)
+        private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            profileTextBlock.Text = ProfilesLibrary.DisplayName;
+            bannerImage.Source = LoadBanner(ProfilesLibrary.Banner);
+        }
+
+        private async void Window_ContentRendered(object sender, EventArgs e)
+        {
+            ContentRendered -= Window_ContentRendered;
+
             if (ProfilesLibrary.RequiresKey)
             {
                 byte[] keyData = null;
@@ -75,9 +83,6 @@ namespace FrostyEditor.Windows
             //Config.Save(App.configFilename);
 
             App.Logger.Log("Loading Profile For " + ProfilesLibrary.DisplayName);
-
-            profileTextBlock.Text = ProfilesLibrary.DisplayName;
-            bannerImage.Source = LoadBanner(ProfilesLibrary.Banner);
 
             DirectoryInfo di = new DirectoryInfo("Caches");
             if (!Directory.Exists(di.FullName))

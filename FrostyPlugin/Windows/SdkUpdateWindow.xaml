@@ -32,7 +32,7 @@
                     </TextBlock.Text>
                 </TextBlock>
                 <TextBlock Margin="10" Text="Please launch the game, and click Next to begin updating SDK." Foreground="{StaticResource FontColor}" TextWrapping="WrapWithOverflow" TextAlignment="Center"/>
-                <TextBlock Margin="10" Text="This feature need to read game process's memory, which does not support anti cheat protected game processes." Foreground="{StaticResource FontColor}" TextWrapping="WrapWithOverflow" TextAlignment="Center"/>
+                <TextBlock Margin="10" Text="This feature needs to read game process's memory, which does not support anti cheat protected game processes." Foreground="{StaticResource FontColor}" TextWrapping="WrapWithOverflow" TextAlignment="Center"/>
             </StackPanel>
 
             <Grid Grid.Row="1" Margin="4">
