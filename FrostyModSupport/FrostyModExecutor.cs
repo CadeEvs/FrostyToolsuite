@@ -1145,6 +1145,8 @@ namespace Frosty.ModSupport
 
             App.Logger.Log("Launching");
 
+            bool autoLaunchGame = Config.Get("AutomaticallyLaunchGame", true);
+            
             fs = inFs;
             Logger = inLogger;
 
@@ -1864,7 +1866,7 @@ namespace Frosty.ModSupport
 
                 // finally copy in the left over patch data
                 CopyFileIfRequired(Path.Combine(fs.BasePath, patchPath, "initfs_win32"), Path.Combine(modDataPath, patchPath, "initfs_win32"), false);
-
+                
                 if (ProfilesLibrary.DataVersion == (int)ProfileVersion.DragonAgeInquisition || ProfilesLibrary.DataVersion == (int)ProfileVersion.Battlefield4 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeed || ProfilesLibrary.DataVersion == (int)ProfileVersion.PlantsVsZombiesGardenWarfare2 || ProfilesLibrary.DataVersion == (int)ProfileVersion.NeedForSpeedRivals)
                 {
                     // modify layout.toc for any new superbundles added
@@ -1972,7 +1974,7 @@ namespace Frosty.ModSupport
                     App.Logger.Log($"Applied Mods in {watch.Elapsed.Seconds}s");
                 }
             }
-            else
+            else if(autoLaunchGame)
             {
                 App.Logger.Log("Launching with previously generated data.");
             }
@@ -2005,16 +2007,19 @@ namespace Frosty.ModSupport
             }
 
             // launch the game (redirecting to the modPath directory)
-            Logger.Log("Launching Game");
+            if (autoLaunchGame)
+            {
+                Logger.Log("Launching Game");
 
-            try
-            {
-                LaunchGame(fs.BasePath, modDirName, modDataPath, additionalArgs);
-            }
-            catch (Exception ex)
-            {
-                App.Logger.Log("Error Launching Game: " + ex);
-                return -1;
+                try
+                {
+                    LaunchGame(fs.BasePath, modDirName, modDataPath, additionalArgs);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.Log("Error Launching Game: " + ex);
+                    return -1;
+                }   
             }
 
             App.Logger.Log("Done");

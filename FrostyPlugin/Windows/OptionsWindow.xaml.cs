@@ -127,6 +127,12 @@ namespace Frosty.Core.Windows
 #else
         public bool UpdateCheckPrerelease { get; set; } = false;
 #endif
+        
+        [Category("Mod Applying")]
+        [DisplayName("Automatically Launch Game")]
+        [Description("When mods have finished applying, Frosty will try to launch the game with mods automatically.")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool AutomaticallyLaunchGame { get; set; } = true;
 
         [Category("Mod Applying")]
         [DisplayName("Max CAS File Size")]
@@ -178,6 +184,8 @@ namespace Frosty.Core.Windows
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
             MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
 
+            AutomaticallyLaunchGame = Config.Get<bool>("AutomaticallyLaunchGame", true);
+
             MaxModApplyThreads = Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
             LowerModApplyThreadPriority = Config.Get<bool>("LowerModApplyThreadPriority", true);
 
@@ -219,6 +227,8 @@ namespace Frosty.Core.Windows
             Config.Add("UpdateCheckPrerelease", UpdateCheckPrerelease);
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
+            
+            Config.Add("AutomaticallyLaunchGame", AutomaticallyLaunchGame);
 
             Config.Add("MaxModApplyThreads", MaxModApplyThreads, ConfigScope.Game);
             Config.Add("LowerModApplyThreadPriority", LowerModApplyThreadPriority);
@@ -401,6 +411,12 @@ namespace Frosty.Core.Windows
 #else
         public bool UpdateCheckPrerelease { get; set; } = false;
 #endif
+        
+        [Category("Mod Applying")]
+        [DisplayName("Automatically Launch Game")]
+        [Description("When mods have finished applying, Frosty will try to launch the game with mods automatically.")]
+        [EbxFieldMeta(EbxFieldType.Boolean)]
+        public bool AutomaticallyLaunchGame { get; set; } = true;
 
         [Category("Mod Applying")]
         [DisplayName("Max CAS File Size")]
@@ -449,6 +465,8 @@ namespace Frosty.Core.Windows
             MaxCasFileSize = new CustomComboData<string, string>(sizes, sizes);
             MaxCasFileSize.SelectedIndex = sizes.IndexOf(Config.Get<string>("MaxCasFileSize", "1GB"));
 
+            AutomaticallyLaunchGame = Config.Get<bool>("AutomaticallyLaunchGame", true);
+
             MaxModApplyThreads = Config.Get<int>("MaxModApplyThreads", Math.Min(2, Environment.ProcessorCount), ConfigScope.Game);
             LowerModApplyThreadPriority = Config.Get<bool>("LowerModApplyThreadPriority", true);
 
@@ -469,6 +487,8 @@ namespace Frosty.Core.Windows
 
             Config.Add("UpdateCheck", UpdateCheck);
             Config.Add("UpdateCheckPrerelease", UpdateCheckPrerelease);
+            
+            Config.Add("AutomaticallyLaunchGame", AutomaticallyLaunchGame);
 
             Config.Add("MaxCasFileSize", MaxCasFileSize.SelectedName);
 
