@@ -18,7 +18,7 @@ namespace FrostyModManager.Compression
 
         public void CloseArchive()
         {
-            archive.Dispose();
+            archive?.Dispose();
             archive = null;
             currentEntry = null;
         }
@@ -35,30 +35,16 @@ namespace FrostyModManager.Compression
 
         public void DecompressToFile(string filename)
         {
-            byte[] buffer = DecompressToMemory();
-            using (NativeWriter writer = new NativeWriter(new FileStream(filename, FileMode.Create)))
-                writer.Write(buffer);
+            using (Stream stream = currentEntry.Open())
+            using (FileStream fs = new FileStream(filename, FileMode.Create))
+                stream.CopyTo(fs);
         }
 
         public byte[] DecompressToMemory()
         {
-            Stream stream = currentEntry.Open();
+            using (Stream stream = currentEntry.Open())
             using (MemoryStream ms = new MemoryStream())
-            {
-                long remainingLength = currentEntry.Length;
-                while (remainingLength > 0)
-                {
-                    int bufferLength = (remainingLength > int.MaxValue) ? int.MaxValue : (int)remainingLength;
-                    byte[] tmpBuffer = new byte[bufferLength];
-
-                    stream.Read(tmpBuffer, 0, bufferLength);
-                    ms.Write(tmpBuffer, 0, bufferLength);
-
-                    remainingLength -= bufferLength;
-                }
-
-                return ms.ToArray();
-            }
+                stream.CopyTo(ms);
         }
     }
 
