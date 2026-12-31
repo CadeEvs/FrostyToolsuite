@@ -1114,21 +1114,25 @@ namespace FrostyModManager
                                 if (format[i] == 0)
                                 {
                                     // old legacy format requires an archive
-                                    if (!archives.Contains(mod.Replace(".fbmod", "_01.archive")))
+                                    if (!archives.Exists(a => a.Equals(
+                                            Path.GetFileNameWithoutExtension(mod) + "_01.archive",
+                                            StringComparison.OrdinalIgnoreCase)))
                                     {
                                         errors.Add(new ImportErrorInfo() { filename = mod, error = "Mod is missing the archive component." });
                                         mods.RemoveAt(i);
+                                        format.RemoveAt(i);
                                         i--;
                                         continue;
                                     }
                                 }
 
                                 // check for existing mod of same name
-                                FrostyMod existingMod = availableMods.Find((IFrostyMod a) => { return a.Filename.ToLower().CompareTo(mod.ToLower()) == 0; }) as FrostyMod;
+                                FrostyMod existingMod = availableMods.Find((IFrostyMod a) =>
+                                    { return a.Filename.Equals(mod, StringComparison.OrdinalIgnoreCase); }) as FrostyMod;
                                 if (existingMod != null)
                                 {
                                     availableMods.Remove(existingMod);
-                                    foreach (FileInfo archiveFi in modsDir.GetFiles(mod.Replace(".fbmod", "") + "*.archive"))
+                                    foreach (FileInfo archiveFi in modsDir.GetFiles(Path.GetFileNameWithoutExtension(mod) + "_*.archive"))
                                     {
                                         File.Delete(archiveFi.FullName);
                                     }
@@ -1139,7 +1143,11 @@ namespace FrostyModManager
                             for (int i = 0; i < archives.Count; i++)
                             {
                                 string archive = archives[i];
-                                if (!mods.Contains(archive.Replace("_01.archive", ".fbmod")))
+
+                                int expected = archive.LastIndexOf('_');
+                                if (!mods.Exists(m => m.Equals(
+                                        expected != -1 ? archive.Substring(0, expected) + ".fbmod" : "",
+                                        StringComparison.OrdinalIgnoreCase)))
                                 {
                                     archives.RemoveAt(i);
                                     i--;
@@ -1150,19 +1158,37 @@ namespace FrostyModManager
                             {
                                 // now actually decompress files
                                 decompressor.OpenArchive(filename);
-                                foreach (CompressedFileInfo compressedFi in decompressor.EnumerateFiles())
+                                try
                                 {
-                                    if (mods.Contains(compressedFi.Filename) || archives.Contains(compressedFi.Filename))
+                                    foreach (CompressedFileInfo compressedFi in decompressor.EnumerateFiles())
                                     {
-                                        decompressor.DecompressToFile(Path.Combine(modsDir.FullName, compressedFi.Filename));
+                                        if (mods.Contains(compressedFi.Filename) ||
+                                            archives.Contains(compressedFi.Filename))
+                                        {
+                                            decompressor.DecompressToFile(Path.Combine(modsDir.FullName,
+                                                compressedFi.Filename));
+                                        }
                                     }
+                                }
+                                finally
+                                {
+                                    decompressor.CloseArchive();
                                 }
 
                                 // and add them to the mod manager
                                 for (int i = 0; i < mods.Count; i++)
                                 {
-                                    fi = new FileInfo(Path.Combine(modsDir.FullName, mods[i]));
-                                    lastInstalledMod = AddMod(fi.FullName, format[i]);
+                                    FileInfo modFi = new FileInfo(Path.Combine(modsDir.FullName, mods[i]));
+                                    try
+                                    {
+                                        lastInstalledMod = AddMod(modFi.FullName, format[i]);
+                                    }
+                                    catch (FrostyModLoadException e)
+                                    {
+                                        errors.Add(new ImportErrorInfo { error = e.Message, filename = modFi.Name });
+                                        if (modFi.Exists)
+                                            File.Delete(modFi.FullName);
+                                    }
                                 }
                             }
                         }
@@ -1488,17 +1514,55 @@ namespace FrostyModManager
 
             if (packManifest != null)
             {
-                if (AddPack(packManifest.name))
-                {
-                    foreach (string modName in packManifest.mods)
-                    {
-                        FrostyMod mod = availableMods.Find((IFrostyMod a) =>
-                        {
-                            return a.Filename.CompareTo(modName) == 0;
-                        }) as FrostyMod;
+                string originalPackName = packManifest.name;
 
-                        if (mod != null)
-                            selectedPack.AddMod(mod);
+                string packName = string.IsNullOrWhiteSpace(originalPackName) ?
+                    "Imported Pack" : originalPackName.Trim();
+
+                foreach (char c in Path.GetInvalidFileNameChars())
+                    packName = packName.Replace(c, '_');
+
+                if (string.IsNullOrWhiteSpace(packName))
+                    packName = "Imported Pack";
+
+                if (packs.Exists(a => a.Name.Equals(packName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    int suffix = 2;
+                    while (packs.Exists(a =>
+                               a.Name.Equals($"{packName}_{suffix}", StringComparison.OrdinalIgnoreCase)))
+                        suffix++;
+                    packName = $"{packName}_{suffix}";
+                }
+                bool renamed = !packName.Equals(originalPackName, StringComparison.Ordinal);
+
+                if (AddPack(packName))
+                {
+                    if (packManifest.mods != null)
+                    {
+                        foreach (string modName in packManifest.mods)
+                        {
+                            if (string.IsNullOrEmpty(modName))
+                                continue;
+
+                            IFrostyMod mod = availableMods.Find( a =>
+                            {
+                                return a.Filename.Equals(modName, StringComparison.OrdinalIgnoreCase);
+                            });
+
+                            if (mod != null)
+                            {
+                                foreach (IFrostyMod availableMod in availableMods)
+                                {
+                                    if (availableMod is FrostyModCollection collection)
+                                    {
+                                        mod = collection.Mods.Find(a =>
+                                            a.Filename.Equals(modName, StringComparison.OrdinalIgnoreCase));
+                                        if (mod != null)
+                                            break;
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     appliedModsList.Items.Refresh();
@@ -1506,12 +1570,19 @@ namespace FrostyModManager
                     // focus on tab item
                     appliedModsTabItem.IsSelected = true;
 
-                    FrostyMessageBox.Show("Pack has been successfully imported", "Frosty Mod Manager");
+                    FrostyMessageBox.Show(packName.Equals(originalPackName, StringComparison.Ordinal) ?
+                        "Pack has been successfully imported" :
+                        $"Pack has been successfully imported as \"{packName}\"",
+                        "Frosty Mod Manager");
                 }
             }
         }
 
-        private bool IsCompressed(FileInfo fi) => fi.Extension == ".rar" || fi.Extension == ".zip" || fi.Extension == ".7z" || fi.Extension == ".fbpack";
+        private bool IsCompressed(FileInfo fi)
+        {
+            string ext = fi.Extension.ToLowerInvariant();
+            return ext == ".rar" || ext == ".zip" || ext == ".7z" || ext == ".fbpack";
+        }
 
         private void launchOptionsMenuItem_Click(object sender, RoutedEventArgs e)
         {
@@ -1865,15 +1936,38 @@ namespace FrostyModManager
 
         private void ZipPack(string filename)
         {
+            Exception ex = null;
             FrostyTaskWindow.Show("Exporting Pack", "", (task) =>
             {
                 try
                 {
                     List<string> mods = new List<string>();
-                    foreach (FrostyAppliedMod mod in selectedPack.AppliedMods)
+                    List<FrostyMod> modsToPack = new List<FrostyMod>();
+                    HashSet<string> addedMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (FrostyAppliedMod appliedMod in selectedPack.AppliedMods)
                     {
-                        if (mod.IsFound && mod.IsEnabled)
-                            mods.Add(mod.Mod.Filename);
+                        if (!appliedMod.IsFound || !appliedMod.IsEnabled)
+                            continue;
+
+                        if (appliedMod.Mod is FrostyModCollection collection)
+                        {
+                            foreach (FrostyMod collectionMod in collection.Mods)
+                            {
+                                if (addedMods.Add(collectionMod.Filename))
+                                {
+                                    mods.Add(collectionMod.Filename);
+                                    modsToPack.Add(collectionMod);
+                                }
+                            }
+                        }
+                        else if (appliedMod.Mod is FrostyMod fmod)
+                        {
+                            if (addedMods.Add(fmod.Filename))
+                            {
+                                mods.Add(fmod.Filename);
+                                modsToPack.Add(fmod);
+                            }
+                        }
                     }
 
                     PackManifest manifest = new PackManifest()
@@ -1886,29 +1980,47 @@ namespace FrostyModManager
 
                     using (ZipArchive archive = ZipFile.Open(filename, ZipArchiveMode.Create))
                     {
-                        foreach (FrostyAppliedMod mod in selectedPack.AppliedMods)
+                        HashSet<string> addedEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (FrostyMod mod in modsToPack)
                         {
-                            if (mod.Mod is FrostyModCollection)
-                                continue;
-                            archive.CreateEntryFromFile((mod.Mod as FrostyMod).Path, mod.Mod.Filename);
+                            if (addedEntries.Add(mod.Filename))
+                                archive.CreateEntryFromFile(mod.Path, mod.Filename);
+
+                            if (!mod.NewFormat)
+                            {
+                                foreach (string archivePath in
+                                         Directory.GetFiles(
+                                             Path.GetDirectoryName(Path.GetFullPath(mod.Path))
+                                             ?? throw new DirectoryNotFoundException($"Could not determine directory for legacy mod '{mod.Filename}'.")
+                                             , Path.GetFileNameWithoutExtension(mod.Filename) + "_*.archive"))
+                                {
+                                    string archiveName = Path.GetFileName(archivePath);
+                                    if (addedEntries.Add(archiveName))
+                                        archive.CreateEntryFromFile(archivePath, archiveName);
+                                }
+                            }
                         }
 
                         ZipArchiveEntry manifestEntry = archive.CreateEntry("manifest.json");
                         using (Stream stream = manifestEntry.Open())
                         {
-                            byte[] buffer = Encoding.ASCII.GetBytes(JsonConvert.SerializeObject(manifest, Formatting.Indented));
+                            byte[] buffer = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(manifest, Formatting.Indented));
 
                             stream.Write(buffer, 0, buffer.Length);
                         }
-
-                        archive.Dispose();
                     }
                 }
-                catch
+                catch (Exception e)
                 {
-                    File.Delete(filename);
+                    ex = e;
+                    if (File.Exists(filename))
+                        File.Delete(filename);
+                    App.Logger.LogError("Failed to export pack" + Environment.NewLine + e);
                 }
             });
+
+            if (ex != null)
+                FrostyExceptionBox.Show(ex, "Frosty Mod Manager", "Failed to export pack");
         }
 
         private void packImport_Click(object sender, RoutedEventArgs e)
