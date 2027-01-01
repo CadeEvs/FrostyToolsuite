@@ -1,15 +1,13 @@
 ﻿using Frosty.Controls;
 using System.Windows.Media.Imaging;
 using System.IO;
-using Frosty.Core;
 using Frosty.Core.Mod;
 using System.Collections.Generic;
 using Frosty.Core.Controls;
 using System.IO.Compression;
-using System.Text;
-using Newtonsoft.Json;
 using Frosty.Core.Windows;
 using System;
+using System.Linq;
 
 namespace FrostyModManager.Windows
 {
@@ -18,6 +16,8 @@ namespace FrostyModManager.Windows
     /// </summary>
     public partial class CollectionSettingsWindow : FrostyDockableWindow
     {
+        private static readonly string[] ApprovedDomains = { "nexusmods.com", "moddb.com" };
+
         private List<FrostyAppliedMod> availableMods;
 
         private List<FrostyMod> appliedMods = new List<FrostyMod>();
@@ -67,21 +67,42 @@ namespace FrostyModManager.Windows
 
         private void saveButton_Click(object sender, System.Windows.RoutedEventArgs e)
         {
-            if (modTitleTextBox.Text == "" || modAuthorTextBox.Text == "" || modCategoryTextBox.Text == "" || modVersionTextBox.Text == "")
+            if (string.IsNullOrWhiteSpace(modTitleTextBox.Text) ||
+                string.IsNullOrWhiteSpace(modAuthorTextBox.Text) ||
+                string.IsNullOrWhiteSpace(modCategoryTextBox.Text) ||
+                string.IsNullOrWhiteSpace(modVersionTextBox.Text))
             {
-                FrostyMessageBox.Show("Title, Author, Category and Version are mandatory fields", "Frosty Editor");
+                FrostyMessageBox.Show("Title, Author, Category and Version are mandatory fields",
+                    "Frosty Mod Manager");
                 return;
             }
-            if (modLinkTextBox.Text != "" && (!Uri.IsWellFormedUriString(modLinkTextBox.Text, UriKind.RelativeOrAbsolute) || (!modLinkTextBox.Text.Contains("nexusmods.com") && !modLinkTextBox.Text.Contains("moddb.com"))))
+            string linkError = ValidateLink(modLinkTextBox.Text, out string normalizedLink);
+            if (linkError != null)
             {
-                FrostyMessageBox.Show("Link needs to be valid", "Frosty Editor");
+                FrostyMessageBox.Show(linkError, "Frosty Mod Manager");
                 return;
             }
 
+            appliedMods.Clear();
+            HashSet<string> addedMods = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             for (int i = 0; i < availableMods.Count; i++)
             {
-                if (availableMods[i].IsEnabled && availableMods[i].Mod is FrostyMod fmod)
+                if (!availableMods[i].IsFound || !availableMods[i].IsEnabled)
+                    continue;
+
+                if (availableMods[i].Mod is FrostyModCollection)
+                {
+                    FrostyMessageBox.Show(
+                        "Collections cannot contain another mod collection. Please disable or remove any collections from the pack before exporting.",
+                        "Frosty Mod Manager");
+                    return;
+                }
+
+                if (availableMods[i].Mod is FrostyMod fmod && addedMods.Add(fmod.Filename))
+                {
                     appliedMods.Add(fmod);
+                }
             }
 
             CollectionManifest details = new CollectionManifest()
@@ -91,49 +112,84 @@ namespace FrostyModManager.Windows
                 category = modCategoryTextBox.Text,
                 version = modVersionTextBox.Text,
                 description = modDescriptionTextBox.Text,
-                link = modLinkTextBox.Text,
+                link = normalizedLink
             };
+
 
             FrostySaveFileDialog sfd = new FrostySaveFileDialog("Export Collection", "*.zip (Zip File) |*.zip", "");
             if (sfd.ShowDialog())
             {
-                FrostyTaskWindow.Show("Exporting Collection", "", (task) =>
+                byte[] iconData = iconImageButton.GetImage();
+                List<byte[]> screenshotData = new List<byte[]>
                 {
-                    using (ZipArchive archive = ZipFile.Open(sfd.FileName, ZipArchiveMode.Create))
+                    ssImageButton1.GetImage(),
+                    ssImageButton2.GetImage(),
+                    ssImageButton3.GetImage(),
+                    ssImageButton4.GetImage()
+                };
+
+                Exception ex = null;
+                FrostyTaskWindow.Show(this, "Exporting Collection", "", task =>
+                {
+                    try
                     {
-                        FrostyModCollection collection = new FrostyModCollection(details, appliedMods);
-                        collection.ModDetails.SetIcon(iconImageButton.GetImage());
-                        
-                        if (ssImageButton1.GetImage() != null)
-                            collection.ModDetails.AddScreenshot(ssImageButton1.GetImage());
-                        if (ssImageButton2.GetImage() != null)
-                            collection.ModDetails.AddScreenshot(ssImageButton2.GetImage());
-                        if (ssImageButton3.GetImage() != null)
-                            collection.ModDetails.AddScreenshot(ssImageButton3.GetImage());
-                        if (ssImageButton4.GetImage() != null)
-                            collection.ModDetails.AddScreenshot(ssImageButton4.GetImage());
+                        if (File.Exists(sfd.FileName))
+                            File.Delete(sfd.FileName);
 
-                        ZipArchiveEntry manifestEntry = archive.CreateEntry(collection.Filename);
-                        using (Stream stream = manifestEntry.Open())
+                        using (ZipArchive archive = ZipFile.Open(sfd.FileName, ZipArchiveMode.Create))
                         {
-                            byte[] buffer = collection.WriteCollection();
+                            FrostyModCollection collection = new FrostyModCollection(details, appliedMods);
+                            collection.ModDetails.SetIcon(iconData);
 
-                            stream.Write(buffer, 0, buffer.Length);
-                        }
-
-                        foreach (FrostyMod mod in appliedMods)
-                        {
-                            archive.CreateEntryFromFile(mod.Path, mod.Filename);
-                            if (!mod.NewFormat)
+                            foreach (byte[] screenshot in screenshotData)
                             {
-                                archive.CreateEntryFromFile(mod.Path.Replace(".fbmod", "_01.archive"), mod.Filename.Replace(".fbmod", "_01.archive"));
+                                if (screenshot != null)
+                                    collection.ModDetails.AddScreenshot(screenshot);
+                            }
+
+                            ZipArchiveEntry manifestEntry = archive.CreateEntry(collection.Filename);
+                            using (Stream stream = manifestEntry.Open())
+                            {
+                                byte[] buffer = collection.WriteCollection();
+
+                                stream.Write(buffer, 0, buffer.Length);
+                            }
+
+                            HashSet<string> addedEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            foreach (FrostyMod mod in appliedMods)
+                            {
+                                if (addedEntries.Add(mod.Filename))
+                                    archive.CreateEntryFromFile(mod.Path, mod.Filename);
+                                if (!mod.NewFormat)
+                                {
+                                    foreach (string archivePath in Directory.GetFiles(
+                                                 Path.GetDirectoryName(Path.GetFullPath(mod.Path))
+                                                 ?? throw new DirectoryNotFoundException($"Could not determine directory for legacy mod \"{mod.Filename}\"."),
+                                                 Path.GetFileNameWithoutExtension(mod.Filename) + "_*.archive"))
+                                    {
+                                        string archiveName = Path.GetFileName(archivePath);
+                                        if (addedEntries.Add(archiveName))
+                                            archive.CreateEntryFromFile(archivePath, archiveName);
+                                    }
+                                }
                             }
                         }
-
-                        archive.Dispose();
+                    }
+                    catch (Exception exportEx)
+                    {
+                        ex = exportEx;
+                        if (File.Exists(sfd.FileName))
+                            File.Delete(sfd.FileName);
+                        App.Logger.LogError("Failed to export collection{0}{1}", Environment.NewLine, exportEx);
                     }
                 });
-                
+
+                if (ex != null)
+                {
+                    FrostyExceptionBox.Show(ex, "Frosty Mod Manager", "Failed to export collection");
+                    return;
+                }
+
                 DialogResult = true;
                 Close();
             }
@@ -174,6 +230,31 @@ namespace FrostyModManager.Windows
                 modCategoryTextBox.Text = modCategoryComboBox.SelectedItem.ToString();
                 modCategoryTextBox.IsEnabled = false;
             }
+        }
+
+        private static string ValidateLink(string link, out string normalizedLink)
+        {
+            normalizedLink = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(link))
+                return null;
+
+            if (!Uri.TryCreate(link.Trim(), UriKind.Absolute, out Uri uriResult) ||
+                (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
+            {
+                return "Link needs to be a valid HTTP/HTTPS URL";
+            }
+
+            if (!ApprovedDomains.Any(domain =>
+                    uriResult.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+                    uriResult.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Link needs to be nexusmods.com or moddb.com";
+
+            }
+
+            normalizedLink = uriResult.AbsoluteUri;
+            return null;
         }
     }
 }
