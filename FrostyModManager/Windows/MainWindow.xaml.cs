@@ -1949,24 +1949,10 @@ namespace FrostyModManager
                         if (!appliedMod.IsFound || !appliedMod.IsEnabled)
                             continue;
 
-                        if (appliedMod.Mod is FrostyModCollection collection)
+                        if (appliedMod.Mod is FrostyMod fmod && addedMods.Add(fmod.Filename))
                         {
-                            foreach (FrostyMod collectionMod in collection.Mods)
-                            {
-                                if (addedMods.Add(collectionMod.Filename))
-                                {
-                                    mods.Add(collectionMod.Filename);
-                                    modsToPack.Add(collectionMod);
-                                }
-                            }
-                        }
-                        else if (appliedMod.Mod is FrostyMod fmod)
-                        {
-                            if (addedMods.Add(fmod.Filename))
-                            {
-                                mods.Add(fmod.Filename);
-                                modsToPack.Add(fmod);
-                            }
+                            mods.Add(fmod.Filename);
+                            modsToPack.Add(fmod);
                         }
                     }
 
@@ -2040,6 +2026,17 @@ namespace FrostyModManager
 
         private void packExport_Click(object sender, RoutedEventArgs e)
         {
+            if (selectedPack == null)
+                return;
+
+            if (selectedPack.AppliedMods.Any(m => m.IsFound && m.IsEnabled && m.Mod is FrostyModCollection))
+            {
+                FrostyMessageBox.Show(
+                    "Packs containing mod collections cannot be exported. Please disable or remove any collections before exporting.",
+                    "Frosty Mod Manager");
+                return;
+            }
+
             FrostySaveFileDialog sfd = new FrostySaveFileDialog("Save Pack As", "*.fbpack (FBPack)|*.fbpack", "FBPack");
             if (sfd.ShowDialog())
             {
