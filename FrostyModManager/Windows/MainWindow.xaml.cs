@@ -654,15 +654,18 @@ namespace FrostyModManager
 
         private void upButton_Click(object sender, RoutedEventArgs e)
         {
+            bool shiftDown = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            bool ctrlDown = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+
             if (orderComboBox.SelectedIndex == 0)
             {
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsTop(appliedModsList.SelectedItems);
                 }
                 else
                 {
-                    for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
                     {
                         selectedPack.MoveModsUp(appliedModsList.SelectedItems);
                     }
@@ -670,13 +673,13 @@ namespace FrostyModManager
             }
             else if (orderComboBox.SelectedIndex == 1)
             {
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
                 }
                 else
                 {
-                    for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
                     {
                         selectedPack.MoveModsDown(appliedModsList.SelectedItems);
                     }
@@ -689,15 +692,18 @@ namespace FrostyModManager
 
         private void downButton_Click(object sender, RoutedEventArgs e)
         {
+            bool shiftDown = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            bool ctrlDown = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+
             if (orderComboBox.SelectedIndex == 0)
             {
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
                 }
                 else
                 {
-                    for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
                     {
                         selectedPack.MoveModsDown(appliedModsList.SelectedItems);
                     }
@@ -705,13 +711,13 @@ namespace FrostyModManager
             }
             else if (orderComboBox.SelectedIndex == 1)
             {
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsTop(appliedModsList.SelectedItems);
                 }
                 else
                 {
-                    for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
                     {
                         selectedPack.MoveModsUp(appliedModsList.SelectedItems);
                     }
