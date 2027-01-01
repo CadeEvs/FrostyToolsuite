@@ -529,9 +529,17 @@ namespace FrostyModManager
                 //Config.Remove("Profiles", selectedProfile.Name);
                 packs.Remove(selectedPack);
 
-                DirectoryInfo di = new DirectoryInfo(fs.BasePath + "ModData\\" + selectedPack.Name);
-                if (di.Exists)
-                    di.Delete(true);
+                try
+                {
+                    DirectoryInfo di =
+                        new DirectoryInfo(Path.Combine(fs.BasePath + "ModData" + selectedPack.Name));
+                    if (di.Exists)
+                        di.Delete(true);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.LogWarning("Failed to delete old ModData folder: " + ex.Message);
+                }
 
                 packsComboBox.Items.Refresh();
                 packsComboBox.SelectedIndex = 0;
@@ -551,10 +559,12 @@ namespace FrostyModManager
             if (win.DialogResult == true)
             {
                 string newPackName = win.ProfileName;
-                var oldPack = selectedPack;
+                FrostyPack oldPack = selectedPack;
 
                 FrostyPack existingPack = packs.Find(a =>
-                    a.Name.Equals(newPackName, StringComparison.OrdinalIgnoreCase));
+                    a == oldPack
+                        ? a.Name.Equals(newPackName, StringComparison.Ordinal)
+                        : a.Name.Equals(newPackName, StringComparison.OrdinalIgnoreCase));
 
                 if (existingPack == null)
                 {
@@ -566,6 +576,17 @@ namespace FrostyModManager
 
                     Config.Remove(oldPack.Name, ConfigScope.Pack);
                     Config.Add(newPackName, "", ConfigScope.Pack);
+
+                    try
+                    {
+                        DirectoryInfo di = new DirectoryInfo(Path.Combine(fs.BasePath, "ModData", oldPack.Name));
+                        if (di.Exists)
+                            di.Delete(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.LogWarning("Failed to delete old ModData folder: " + ex.Message);
+                    }
 
                     packs.Remove(oldPack);
                     packs.Add(newPack);
