@@ -1,15 +1,13 @@
 ﻿using Frosty.Controls;
 using System.Windows.Media.Imaging;
 using System.IO;
-using Frosty.Core;
 using Frosty.Core.Mod;
 using System.Collections.Generic;
 using Frosty.Core.Controls;
 using System.IO.Compression;
-using System.Text;
-using Newtonsoft.Json;
 using Frosty.Core.Windows;
 using System;
+using System.Linq;
 
 namespace FrostyModManager.Windows
 {
@@ -18,6 +16,8 @@ namespace FrostyModManager.Windows
     /// </summary>
     public partial class CollectionSettingsWindow : FrostyDockableWindow
     {
+        private static readonly string[] ApprovedDomains = { "nexusmods.com", "moddb.com" };
+
         private List<FrostyAppliedMod> availableMods;
 
         private List<FrostyMod> appliedMods = new List<FrostyMod>();
@@ -67,21 +67,19 @@ namespace FrostyModManager.Windows
 
         private void saveButton_Click(object sender, System.Windows.RoutedEventArgs e)
         {
-            if (modTitleTextBox.Text == "" ||
-                modAuthorTextBox.Text == "" ||
-                modCategoryTextBox.Text == "" ||
-                modVersionTextBox.Text == "")
+            if (string.IsNullOrWhiteSpace(modTitleTextBox.Text) ||
+                string.IsNullOrWhiteSpace(modAuthorTextBox.Text) ||
+                string.IsNullOrWhiteSpace(modCategoryTextBox.Text) ||
+                string.IsNullOrWhiteSpace(modVersionTextBox.Text))
             {
                 FrostyMessageBox.Show("Title, Author, Category and Version are mandatory fields",
                     "Frosty Mod Manager");
                 return;
             }
-            if (modLinkTextBox.Text != "" &&
-                (!Uri.IsWellFormedUriString(modLinkTextBox.Text, UriKind.RelativeOrAbsolute) ||
-                 (!modLinkTextBox.Text.Contains("nexusmods.com") && !modLinkTextBox.Text.Contains("moddb.com"))))
+            string linkError = ValidateLink(modLinkTextBox.Text, out string normalizedLink);
+            if (linkError != null)
             {
-                FrostyMessageBox.Show("Link needs to be valid",
-                    "Frosty Mod Manager");
+                FrostyMessageBox.Show(linkError, "Frosty Mod Manager");
                 return;
             }
 
@@ -114,7 +112,7 @@ namespace FrostyModManager.Windows
                 category = modCategoryTextBox.Text,
                 version = modVersionTextBox.Text,
                 description = modDescriptionTextBox.Text,
-                link = modLinkTextBox.Text,
+                link = normalizedLink
             };
 
 
@@ -232,6 +230,31 @@ namespace FrostyModManager.Windows
                 modCategoryTextBox.Text = modCategoryComboBox.SelectedItem.ToString();
                 modCategoryTextBox.IsEnabled = false;
             }
+        }
+
+        private static string ValidateLink(string link, out string normalizedLink)
+        {
+            normalizedLink = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(link))
+                return null;
+
+            if (!Uri.TryCreate(link.Trim(), UriKind.Absolute, out Uri uriResult) ||
+                (uriResult.Scheme != Uri.UriSchemeHttp && uriResult.Scheme != Uri.UriSchemeHttps))
+            {
+                return "Link needs to be a valid HTTP/HTTPS URL";
+            }
+
+            if (!ApprovedDomains.Any(domain =>
+                    uriResult.Host.Equals(domain, StringComparison.OrdinalIgnoreCase) ||
+                    uriResult.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase)))
+            {
+                return "Link needs to be nexusmods.com or moddb.com";
+
+            }
+
+            normalizedLink = uriResult.AbsoluteUri;
+            return null;
         }
     }
 }
