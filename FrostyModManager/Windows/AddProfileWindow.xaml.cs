@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using Frosty.Controls;
 
@@ -45,10 +47,20 @@ namespace FrostyModManager
                 return;
             }
 
-            if (name.IndexOfAny(Path.GetInvalidFileNameChars()) != -1 ||
-                name == "." || name == ".." || name.EndsWith("."))
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            string[] invalidCharsReadable = name
+                .Where(c => Array.IndexOf(invalidChars, c) != -1)
+                .Distinct()
+                .Select(c => char.IsControl(c) ? $"U+{(int)c:X4}" : c.ToString())
+                .ToArray();
+            if (invalidCharsReadable.Length > 0)
             {
-                FrostyMessageBox.Show("Profile name contains invalid characters", "Frosty Mod Manager");
+                FrostyMessageBox.Show($"Profile name contains invalid characters: {string.Join(" ", invalidCharsReadable)}", "Frosty Mod Manager");
+                return;
+            }
+            if (name.EndsWith("."))
+            {
+                FrostyMessageBox.Show("Profile name cannot end with dot \".\"", "Frosty Mod Manager");
                 return;
             }
 
