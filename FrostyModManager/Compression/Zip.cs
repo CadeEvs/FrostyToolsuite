@@ -44,7 +44,10 @@ namespace FrostyModManager.Compression
         {
             using (Stream stream = currentEntry.Open())
             using (MemoryStream ms = new MemoryStream())
+            {
                 stream.CopyTo(ms);
+                return ms.ToArray();
+            }
         }
     }
 
