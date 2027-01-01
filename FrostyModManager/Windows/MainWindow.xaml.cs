@@ -2015,7 +2015,7 @@ namespace FrostyModManager
                     ex = e;
                     if (File.Exists(filename))
                         File.Delete(filename);
-                    App.Logger.LogError("Failed to export pack" + Environment.NewLine + e);
+                    App.Logger.LogError("Failed to export pack{0}{1}", Environment.NewLine, e);
                 }
             });
 
