@@ -1,7 +1,9 @@
 ﻿using FrostySdk.IO;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Text;
 
 namespace FrostyModManager.Compression
 {
@@ -13,6 +15,30 @@ namespace FrostyModManager.Compression
         public bool OpenArchive(string filename)
         {
             archive = new ZipArchive(new FileStream(filename, FileMode.Open, FileAccess.Read), ZipArchiveMode.Read);
+
+            int oemCodePage = CultureInfo.CurrentCulture.TextInfo.OEMCodePage;
+            if (oemCodePage != Encoding.UTF8.CodePage)
+            {
+                bool hasInvalidUtf8 = false;
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    if (entry.FullName.IndexOf('\uFFFD') != -1)
+                    {
+                        hasInvalidUtf8 = true;
+                        break;
+                    }
+                }
+                if (hasInvalidUtf8)
+                {
+                    archive.Dispose();
+                    archive = new ZipArchive(
+                        new FileStream(filename, FileMode.Open, FileAccess.Read),
+                        ZipArchiveMode.Read,
+                        false,
+                        Encoding.GetEncoding(oemCodePage));
+                }
+            }
+
             return true;
         }
 
