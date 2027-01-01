@@ -963,7 +963,7 @@ namespace Frosty.ModSupport
                                         chunkAssetInfo.Add(info);
                                     }
                                 }
-
+                                
                                 totalAssetInfo.AddRange(ebxAssetInfo);
                                 totalAssetInfo.AddRange(resAssetInfo);
                                 totalAssetInfo.AddRange(chunkAssetInfo);
