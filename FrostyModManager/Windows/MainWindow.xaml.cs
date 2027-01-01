@@ -298,7 +298,7 @@ namespace FrostyModManager
 
         private void FrostyWindow_FrostyLoaded(object sender, EventArgs e)
         {
-            (App.Logger as FrostyLogger).AddBinding(tb, TextBox.TextProperty);
+            ((FrostyLogger)App.Logger).AddBinding(tb, TextBox.TextProperty);
 
             //if (!ProfilesLibrary.Initialize(gameProfileName))
             //{
@@ -345,7 +345,7 @@ namespace FrostyModManager
                 // load mods
                 Parallel.ForEach(modsDir.EnumerateFiles(), fi =>
                 {
-                    if (fi.Extension == ".fbmod")
+                    if (fi.Extension.Equals(".fbmod", StringComparison.OrdinalIgnoreCase))
                     {
                         int retCode = 0;
                         using (FileStream stream = new FileStream(fi.FullName, FileMode.Open, FileAccess.Read))
@@ -362,14 +362,14 @@ namespace FrostyModManager
                             {
                                 // failed to load for whatever reason
                                 File.Delete(fi.FullName);
-                                File.Delete(fi.FullName.Replace(".fbmod", "_01.archive"));
+                                File.Delete(Path.ChangeExtension(fi.FullName, null) + "_01.archive");
                             }
                         }
                         else if (retCode == -3)
                         {
                             // bad mod. delete it
                             File.Delete(fi.FullName);
-                            File.Delete(fi.FullName.Replace(".fbmod", "_01.archive"));
+                            File.Delete(Path.ChangeExtension(fi.FullName, null) + "_01.archive");
                         }
                     }
                     task.TaskLogger.Log("progress:" + currentMod++ / (float)totalMods * 100d);
@@ -377,7 +377,7 @@ namespace FrostyModManager
                 // load collections
                 Parallel.ForEach(modsDir.EnumerateFiles(), fi =>
                 {
-                    if (fi.Extension == ".fbcollection")
+                    if (fi.Extension.Equals(".fbcollection", StringComparison.OrdinalIgnoreCase))
                     {
                         AddCollection(fi.FullName, 0);
                     }
@@ -389,7 +389,7 @@ namespace FrostyModManager
 
             CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
             PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase);
-            view.GroupDescriptions.Add(groupDescription);
+            view.GroupDescriptions?.Add(groupDescription);
 
             foreach (string packName in Config.EnumerateKeys(ConfigScope.Pack))
             //foreach (string profileName in Config.EnumerateKeys("Profiles"))
@@ -895,7 +895,7 @@ namespace FrostyModManager
             catch (Exception e)
             {
                 App.Logger.LogError("Failed loading collection{0}{1}", Environment.NewLine, e);
-                FrostyMessageBox.Show("Failed loading collection: " + e.Message);
+                FrostyMessageBox.Show("Failed loading collection: " + e.Message, "Frosty Mod Manager");
                 return null;
             }
 
@@ -1204,7 +1204,7 @@ namespace FrostyModManager
                                 }
                             }
                         }
-                        else if (fi.Extension == ".daimod")
+                        else if (fi.Extension.Equals(".daimod", StringComparison.OrdinalIgnoreCase))
                         {
                             // special handling for DAI mod files
                             using (NativeReader reader = new NativeReader(new FileStream(fi.FullName, FileMode.Open)))
@@ -1368,11 +1368,12 @@ namespace FrostyModManager
                                 modObject.AddValue("resources", resourcesList);
                                 modObject.AddValue("actions", actionsList);
 
-                                using (DbWriter writer = new DbWriter(new FileStream(Path.Combine(modsDir.FullName, fi.Name.Replace(".daimod", ".fbmod")), FileMode.Create)))
+                                string baseName = Path.GetFileNameWithoutExtension(fi.Name);
+                                using (DbWriter writer = new DbWriter(new FileStream(Path.Combine(modsDir.FullName, baseName + ".fbmod"), FileMode.Create)))
                                 {
                                     writer.Write(modObject);
                                 }
-                                using (NativeWriter writer = new NativeWriter(new FileStream(Path.Combine(modsDir.FullName, fi.Name.Replace(".daimod", "_01.archive")), FileMode.Create)))
+                                using (NativeWriter writer = new NativeWriter(new FileStream(Path.Combine(modsDir.FullName, baseName + "_01.archive"), FileMode.Create)))
                                 {
                                     for (int i = 0; i < resources.Count; i++)
                                     {
@@ -1381,7 +1382,7 @@ namespace FrostyModManager
                                     }
                                 }
 
-                                fi = new FileInfo(Path.Combine(modsDir.FullName, fi.Name.Replace(".daimod", ".fbmod")));
+                                fi = new FileInfo(Path.Combine(modsDir.FullName, baseName + ".fbmod"));
                                 lastInstalledMod = AddMod(fi.FullName, 0);
                             }
                         }
@@ -1392,9 +1393,9 @@ namespace FrostyModManager
                         else
                         {
                             // dont allow any files without fbmod extension
-                            if (fi.Extension != ".fbmod")
+                            if (!fi.Extension.Equals(".fbmod", StringComparison.OrdinalIgnoreCase))
                             {
-                                if (fi.Extension == ".archive")
+                                if (fi.Extension.Equals(".archive", StringComparison.OrdinalIgnoreCase))
                                     continue;
 
                                 errors.Add(new ImportErrorInfo() { filename = fi.Name, error = "File is not a valid Frosty Mod." });
@@ -1433,36 +1434,50 @@ namespace FrostyModManager
                             if (!newFormat)
                             {
                                 // make sure mod has archive file
-                                if (!File.Exists(fi.FullName.Replace(".fbmod", "_01.archive")))
+                                if (!File.Exists(Path.ChangeExtension(fi.FullName, null) + "_01.archive"))
                                 {
                                     errors.Add(new ImportErrorInfo { filename = fi.Name, error = "Mod is missing the archive component." });
                                     continue;
                                 }
                             }
 
+                            string modBaseName = Path.GetFileNameWithoutExtension(fi.Name);
+                            string destModPath = Path.Combine(modsDir.FullName, fi.Name);
+                            bool isSameModFile = Path.GetFullPath(fi.FullName).Equals(Path.GetFullPath(destModPath),
+                                StringComparison.OrdinalIgnoreCase);
+
                             // check for existing mod of same name
                             {
-                                FrostyMod existingMod = availableMods.Find((IFrostyMod a) => a.Filename.ToLower().CompareTo(fi.Name.ToLower()) == 0) as FrostyMod;
-                                if (existingMod != null)
+                                if (availableMods.Find(a =>
+                                        a.Filename.Equals(fi.Name, StringComparison.OrdinalIgnoreCase)) is FrostyMod existingMod)
                                 {
                                     availableMods.Remove(existingMod);
-                                    foreach (FileInfo archiveFi in modsDir.GetFiles(fi.Name.Replace(".fbmod", "") + "_*.archive"))
+                                    if (!isSameModFile)
                                     {
-                                        File.Delete(archiveFi.FullName);
+                                        foreach (FileInfo archiveFi in modsDir.GetFiles(modBaseName + "_*.archive"))
+                                        {
+                                            File.Delete(archiveFi.FullName);
+                                        }
+                                        File.Delete(destModPath);
                                     }
-                                    File.Delete(modsDir.FullName + "/" + fi.Name);
                                 }
                             }
 
                             // copy mod over
-                            File.Copy(fi.FullName, Path.Combine(modsDir.FullName, fi.Name));
-                            foreach (FileInfo archiveFi in fi.Directory.GetFiles(fi.Name.Replace(".fbmod", "") + "_*.archive"))
+                            if (!isSameModFile)
                             {
-                                File.Copy(archiveFi.FullName, Path.Combine(modsDir.FullName, archiveFi.Name));
+                                File.Copy(fi.FullName, destModPath, true);
+                                if (fi.Directory != null)
+                                {
+                                    foreach (FileInfo archiveFi in fi.Directory.GetFiles(modBaseName + "_*.archive"))
+                                    {
+                                        File.Copy(archiveFi.FullName, Path.Combine(modsDir.FullName, archiveFi.Name), true);
+                                    }
+                                }
                             }
 
                             // add mod to manager
-                            fi = new FileInfo(Path.Combine(modsDir.FullName, fi.Name));
+                            fi = new FileInfo(destModPath);
                             lastInstalledMod = AddMod(fi.FullName, newFormat ? 1 : 0);
                         }
 
@@ -1502,7 +1517,13 @@ namespace FrostyModManager
                             }
                             else if (ext == ".fbcollection")
                             {
-                                File.Copy(fi.FullName, Path.Combine(modsDir.FullName, fi.Name), true);
+                                string destPath = Path.Combine(modsDir.FullName, fi.Name);
+
+                                if (!Path.GetFullPath(fi.FullName).Equals(Path.GetFullPath(destPath),
+                                        StringComparison.OrdinalIgnoreCase))
+                                {
+                                    File.Copy(fi.FullName, destPath, true);
+                                }
                             }
                         }
                     }
@@ -1553,6 +1574,7 @@ namespace FrostyModManager
                 foreach (char c in Path.GetInvalidFileNameChars())
                     packName = packName.Replace(c, '_');
 
+                packName = packName.Trim().TrimEnd('.');
                 if (string.IsNullOrWhiteSpace(packName))
                     packName = "Imported Pack";
 
@@ -1575,12 +1597,10 @@ namespace FrostyModManager
                             if (string.IsNullOrEmpty(modName))
                                 continue;
 
-                            IFrostyMod mod = availableMods.Find( a =>
-                            {
-                                return a.Filename.Equals(modName, StringComparison.OrdinalIgnoreCase);
-                            });
+                            IFrostyMod mod = availableMods.Find(a =>
+                                a.Filename.Equals(modName, StringComparison.OrdinalIgnoreCase));
 
-                            if (mod != null)
+                            if (mod == null)
                             {
                                 foreach (IFrostyMod availableMod in availableMods)
                                 {
@@ -1593,6 +1613,8 @@ namespace FrostyModManager
                                     }
                                 }
                             }
+
+                            selectedPack.AddMod(mod, true, modName);
                         }
                     }
 
@@ -1601,7 +1623,7 @@ namespace FrostyModManager
                     // focus on tab item
                     appliedModsTabItem.IsSelected = true;
 
-                    FrostyMessageBox.Show(packName.Equals(originalPackName, StringComparison.Ordinal) ?
+                    FrostyMessageBox.Show(!renamed ?
                         "Pack has been successfully imported" :
                         $"Pack has been successfully imported as \"{packName}\"",
                         "Frosty Mod Manager");

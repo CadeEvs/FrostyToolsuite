@@ -120,7 +120,8 @@ namespace Frosty.Core.Mod
             int archiveIndex = resourceObj.GetValue<int>("archiveIndex");
 
             FileInfo fi = new FileInfo(Path);
-            FileInfo archiveFi = new FileInfo(fi.FullName.Replace(".fbmod", "_" + archiveIndex.ToString("D2") + ".archive"));
+            FileInfo archiveFi = new FileInfo(System.IO.Path.ChangeExtension(fi.FullName, null)
+                                              + "_" + archiveIndex.ToString("D2") + ".archive");
 
             if (archiveFi.Exists)
             {

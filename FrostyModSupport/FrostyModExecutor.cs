@@ -1291,10 +1291,10 @@ namespace Frosty.ModSupport
                 {
                     FileInfo fi = new FileInfo(Path.Combine(rootPath, path));
 
-                    if (fi.Extension == ".fbmod")
+                    if (fi.Extension.Equals(".fbmod", StringComparison.OrdinalIgnoreCase))
                         modList.Add(new FrostyMod(fi.FullName));
 
-                    else if (fi.Extension == ".fbcollection")
+                    else if (fi.Extension.Equals(".fbcollection", StringComparison.OrdinalIgnoreCase))
                     {
                         foreach (FrostyMod mod in new FrostyModCollection(fi.FullName).Mods)
                             modList.Add(mod);
@@ -1305,7 +1305,7 @@ namespace Frosty.ModSupport
                 int currentMod = 0;
                 foreach (FrostyMod mod in modList)
                 {
-                    Logger.Log($"Loading Mods ({mod.ModDetails?.Title ?? mod.Filename.Replace(".fbmod", "")})");
+                    Logger.Log($"Loading Mods ({mod.ModDetails?.Title ?? Path.GetFileNameWithoutExtension(mod.Filename)})");
                     if (mod.NewFormat)
                     {
                         ProcessModResources(mod, cancelToken);
@@ -2478,7 +2478,8 @@ namespace Frosty.ModSupport
 
         private byte[] GetResourceData(string modFilename, int archiveIndex, long offset, int size)
         {
-            string archiveFilename = modFilename.Replace(".fbmod", "_" + archiveIndex.ToString("D2") + ".archive");
+            string archiveFilename = Path.ChangeExtension(modFilename, null)
+                                     + "_" + archiveIndex.ToString("D2") + ".archive";
             if (!File.Exists(archiveFilename))
                 return null;
 
