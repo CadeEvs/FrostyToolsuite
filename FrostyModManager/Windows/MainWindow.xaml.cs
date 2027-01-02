@@ -531,14 +531,13 @@ namespace FrostyModManager
 
                 try
                 {
-                    DirectoryInfo di =
-                        new DirectoryInfo(Path.Combine(fs.BasePath + "ModData" + selectedPack.Name));
+                    DirectoryInfo di = new DirectoryInfo(Path.Combine(fs.BasePath, "ModData", selectedPack.Name));
                     if (di.Exists)
                         di.Delete(true);
                 }
                 catch (Exception ex)
                 {
-                    App.Logger.LogWarning("Failed to delete old ModData folder: " + ex.Message);
+                    App.Logger.LogWarning("Failed to delete old ModData folder{0}{1}", Environment.NewLine, ex);
                 }
 
                 packsComboBox.Items.Refresh();
@@ -585,7 +584,7 @@ namespace FrostyModManager
                     }
                     catch (Exception ex)
                     {
-                        App.Logger.LogWarning("Failed to delete old ModData folder: " + ex.Message);
+                        App.Logger.LogWarning("Failed to delete old ModData folder{0}{1}", Environment.NewLine, ex);
                     }
 
                     packs.Remove(oldPack);
