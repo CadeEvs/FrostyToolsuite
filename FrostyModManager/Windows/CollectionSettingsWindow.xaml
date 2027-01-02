@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:FrostyModManager.Windows"
         xmlns:ctrl="clr-namespace:Frosty.Controls;assembly=FrostyControls"
         mc:Ignorable="d"
-        Title="Export Collection" MinHeight="500" Height="500" MinWidth="600" Width="600"
+        Title="Export Collection" Height="500" Width="600"
         WindowStartupLocation="CenterScreen" SnapsToDevicePixels="True">
 
     <Window.Resources>
@@ -61,8 +61,9 @@
                 </Grid>
 
                 <Grid DockPanel.Dock="Top" Margin="5">
-                    <ctrl:FrostyImageButton x:Name="iconImageButton" HorizontalAlignment="Left" Title="ICON" OnValidate="FrostyImageButton_OnValidate" Margin="16,0,0,0"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,16,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <ctrl:FrostyImageButton x:Name="iconImageButton" Title="ICON" OnValidate="FrostyImageButton_OnValidate" Margin="0,0,4,0"/>
+                        <Grid Height="88" Width="88" Margin="0,0,16,0"/>
                         <ctrl:FrostyImageButton x:Name="ssImageButton1" Title="IMAGE" OnValidate="FrostyImageButton_OnValidate" Margin="0,0,4,0"/>
                         <ctrl:FrostyImageButton x:Name="ssImageButton2" Title="IMAGE" OnValidate="FrostyImageButton_OnValidate" Margin="0,0,4,0"/>
                         <ctrl:FrostyImageButton x:Name="ssImageButton3" Title="IMAGE" OnValidate="FrostyImageButton_OnValidate" Margin="0,0,4,0"/>
