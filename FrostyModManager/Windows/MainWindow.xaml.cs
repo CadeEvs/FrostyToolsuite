@@ -547,29 +547,25 @@ namespace FrostyModManager
             }
         }
 
-        private void packRename_Click(object sender, RoutedEventArgs e)
-        {
+        private void packRename_Click(object sender, RoutedEventArgs e) {
             if (selectedPack == null)
                 return;
 
             AddProfileWindow win = new AddProfileWindow("Rename Pack");
             win.ShowDialog();
 
-            if (win.DialogResult == true)
-            {
+            if (win.DialogResult == true) {
                 string newPackName = win.ProfileName;
-                FrostyPack oldPack = selectedPack;
+                var oldPack = selectedPack;
 
                 FrostyPack existingPack = packs.Find(a =>
                     a == oldPack
                         ? a.Name.Equals(newPackName, StringComparison.Ordinal)
                         : a.Name.Equals(newPackName, StringComparison.OrdinalIgnoreCase));
 
-                if (existingPack == null)
-                {
+                if (existingPack == null) {
                     FrostyPack newPack = new FrostyPack(newPackName);
-                    foreach (var mod in oldPack.AppliedMods)
-                    {
+                    foreach (var mod in oldPack.AppliedMods) {
                         newPack.AppliedMods.Add(mod);
                     }
 
@@ -596,32 +592,29 @@ namespace FrostyModManager
                     Config.Save();
                 }
                 else FrostyMessageBox.Show("A pack with the same name already exists", "Frosty Mod Manager");
+
             }
         }
 
-        private void packDuplicate_Click(object sender, RoutedEventArgs e)
-        {
+        private void packDuplicate_Click(object sender, RoutedEventArgs e) {
             if (selectedPack == null)
                 return;
 
             AddProfileWindow win = new AddProfileWindow("Duplicate Pack");
             win.ShowDialog();
 
-            if (win.DialogResult == true)
-            {
+            if (win.DialogResult == true) {
                 string newPackName = win.ProfileName;
                 var oldPack = selectedPack;
 
                 FrostyPack existingPack = packs.Find(a =>
                     a.Name.Equals(newPackName, StringComparison.OrdinalIgnoreCase));
 
-                if (existingPack == null)
-                {
+                if (existingPack == null) {
                     Config.Add(newPackName, "", ConfigScope.Pack);
 
                     FrostyPack newPack = new FrostyPack(newPackName);
-                    foreach (var mod in oldPack.AppliedMods)
-                    {
+                    foreach (var mod in oldPack.AppliedMods) {
                         newPack.AppliedMods.Add(mod.Mod != null
                             ? new FrostyAppliedMod(mod.Mod, mod.IsEnabled)
                             : new FrostyAppliedMod(mod.BackupFileName, mod.IsEnabled));

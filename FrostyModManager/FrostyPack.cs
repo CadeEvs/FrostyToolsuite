@@ -26,7 +26,7 @@ namespace FrostyModManager
 
         public void AddMod(IFrostyMod mod, bool isEnabled = true, string backupFileName = "")
         {
-            int index = AppliedMods.FindIndex(a => a.Mod != null ? a.Mod == mod : a.ModName == backupFileName);
+            int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a.Mod != null ? a.Mod == mod : a.ModName == backupFileName);
             if (index != -1)
                 return;
 
@@ -51,7 +51,7 @@ namespace FrostyModManager
 
         public void MoveModUp(FrostyAppliedMod mod)
         {
-            int index = AppliedMods.FindIndex(a => a == mod);
+            int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             if (index <= 0)
                 return;
@@ -66,7 +66,7 @@ namespace FrostyModManager
 
         public void MoveModTop(FrostyAppliedMod mod)
         {
-            int index = AppliedMods.FindIndex(a => a == mod);
+            int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             AppliedMods.RemoveAt(index);
             index = 0;
@@ -79,7 +79,7 @@ namespace FrostyModManager
 
         public void MoveModDown(FrostyAppliedMod mod)
         {
-            int index = AppliedMods.FindIndex(a => a == mod);
+            int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             if (index >= AppliedMods.Count - 1)
                 return;
@@ -94,7 +94,7 @@ namespace FrostyModManager
 
         public void MoveModBottom(FrostyAppliedMod mod)
         {
-            int index = AppliedMods.FindIndex(a => a == mod);
+            int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
             if (index >= AppliedMods.Count)
                 return;
@@ -113,7 +113,7 @@ namespace FrostyModManager
             List<int> indices = new List<int>(mods.Count);
             foreach (FrostyAppliedMod mod in mods)
             {
-                int index = AppliedMods.FindIndex(a => a == mod);
+                int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
                 if (index <= 0)
                     return;
@@ -164,7 +164,7 @@ namespace FrostyModManager
             List<int> indices = new List<int>(mods.Count);
             foreach (FrostyAppliedMod mod in mods)
             {
-                int index = AppliedMods.FindIndex(a => a == mod);
+                int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
                 if (index < 0 || index >= AppliedMods.Count - 1)
                     return;
