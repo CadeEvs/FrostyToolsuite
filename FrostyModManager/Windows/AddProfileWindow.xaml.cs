@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System.IO;
+using System.Linq;
+using System.Windows;
 using Frosty.Controls;
 
 namespace FrostyModManager
@@ -37,13 +39,29 @@ namespace FrostyModManager
 
         private void addButton_Click(object sender, RoutedEventArgs e)
         {
-            if (profileNameTextBox.Text == "")
+            string name = profileNameTextBox.Text.Trim();
+            if (string.IsNullOrEmpty(name))
             {
                 FrostyMessageBox.Show("Profile name must not be empty", "Frosty Mod Manager");
                 return;
             }
 
-            ProfileName = profileNameTextBox.Text.Trim();
+            string[] invalidChars = name
+                .Intersect(Path.GetInvalidFileNameChars())
+                .Select(c => char.IsControl(c) ? $"U+{(int)c:X4}" : c.ToString())
+                .ToArray();
+            if (invalidChars.Length > 0)
+            {
+                FrostyMessageBox.Show($"Profile name contains invalid characters: {string.Join(" ", invalidChars)}", "Frosty Mod Manager");
+                return;
+            }
+            if (name.EndsWith("."))
+            {
+                FrostyMessageBox.Show("Profile name cannot end with dot \".\"", "Frosty Mod Manager");
+                return;
+            }
+
+            ProfileName = name;
             DialogResult = true;
             Close();
         }

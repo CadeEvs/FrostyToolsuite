@@ -136,24 +136,23 @@ namespace FrostyModManager
 
         public void MoveModsTop(dynamic mods)
         {
-            List<int> indices = new List<int>(mods.Count);
+            // mods and selected is ordered as how user click them in the UI
+            HashSet<FrostyAppliedMod> selected = new HashSet<FrostyAppliedMod>();
             foreach (FrostyAppliedMod mod in mods)
             {
-                int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
-
-                if (index <= 0)
-                    return;
-
-                indices.Add(index);
+                selected.Add(mod);
             }
-            indices.Sort();
 
-            for (int i = 0; i < indices.Count; i++)
-            {
-                FrostyAppliedMod mod = AppliedMods[indices[i]];
-                AppliedMods.RemoveAt(indices[i]);
-                AppliedMods.Insert(i, mod);
-            }
+            if (selected.Count == 0 || AppliedMods.Count == 0)
+                return;
+
+            // Sort as AppliedMods's index
+            List<FrostyAppliedMod> movedMods = AppliedMods.FindAll(selected.Contains);
+            if (movedMods.Count != selected.Count)
+                return;
+
+            AppliedMods.RemoveAll(selected.Contains);
+            AppliedMods.InsertRange(0, movedMods);
 
             Config.Add(Name, ToConfigString(), ConfigScope.Pack);
             //Config.Add("Profiles", Name, ToConfigString());
@@ -167,7 +166,7 @@ namespace FrostyModManager
             {
                 int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
 
-                if (index >= AppliedMods.Count - 1)
+                if (index < 0 || index >= AppliedMods.Count - 1)
                     return;
 
                 indices.Add(index);
@@ -188,24 +187,23 @@ namespace FrostyModManager
 
         public void MoveModsBottom(dynamic mods)
         {
-            List<int> indices = new List<int>(mods.Count);
+            // mods and selected is ordered as how user click them in the UI
+            HashSet<FrostyAppliedMod> selected = new HashSet<FrostyAppliedMod>();
             foreach (FrostyAppliedMod mod in mods)
             {
-                int index = AppliedMods.FindIndex((FrostyAppliedMod a) => a == mod);
-
-                if (index >= AppliedMods.Count - 1)
-                    return;
-
-                indices.Add(index);
+                selected.Add(mod);
             }
-            indices.Sort();
 
-            for (int i = indices.Count - 1; i >= 0; i--)
-            {
-                FrostyAppliedMod mod = AppliedMods[indices[i]];
-                AppliedMods.RemoveAt(indices[i]);
-                AppliedMods.Insert(AppliedMods.Count, mod);
-            }
+            if (selected.Count == 0 || AppliedMods.Count == 0)
+                return;
+
+            // Sort as AppliedMods's index
+            List<FrostyAppliedMod> movedMods = AppliedMods.FindAll(selected.Contains);
+            if (movedMods.Count != selected.Count)
+                return;
+
+            AppliedMods.RemoveAll(selected.Contains);
+            AppliedMods.AddRange(movedMods);
 
             Config.Add(Name, ToConfigString(), ConfigScope.Pack);
             //Config.Add("Profiles", Name, ToConfigString());

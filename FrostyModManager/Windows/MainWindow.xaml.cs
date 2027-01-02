@@ -496,6 +496,9 @@ namespace FrostyModManager
 
         private void packsComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (selectedPack != null)
+                selectedPack.AppliedModsUpdated -= SelectedProfile_AppliedModsUpdated;
+
             selectedPack = packsComboBox.SelectedItem as FrostyPack;
             appliedModsList.ItemsSource = selectedPack?.AppliedMods;
 
@@ -511,6 +514,9 @@ namespace FrostyModManager
 
         private void removeProfileButton_Click(object sender, RoutedEventArgs e)
         {
+            if (selectedPack == null)
+                return;
+
             if (packsComboBox.Items.Count == 1)
             {
                 FrostyMessageBox.Show("There must be at least one active pack", "Frosty Mod Manager");
@@ -523,17 +529,27 @@ namespace FrostyModManager
                 //Config.Remove("Profiles", selectedProfile.Name);
                 packs.Remove(selectedPack);
 
-                DirectoryInfo di = new DirectoryInfo(fs.BasePath + "ModData\\" + selectedPack.Name);
-                if (di.Exists)
-                    di.Delete(true);
-
+                try
+                {
+                    DirectoryInfo di = new DirectoryInfo(Path.Combine(fs.BasePath, "ModData", selectedPack.Name));
+                    if (di.Exists)
+                        di.Delete(true);
+                }
+                catch (Exception ex)
+                {
+                    App.Logger.LogWarning("Failed to delete old ModData folder{0}{1}", Environment.NewLine, ex);
+                }
 
                 packsComboBox.Items.Refresh();
                 packsComboBox.SelectedIndex = 0;
+
+                Config.Save();
             }
         }
 
         private void packRename_Click(object sender, RoutedEventArgs e) {
+            if (selectedPack == null)
+                return;
 
             AddProfileWindow win = new AddProfileWindow("Rename Pack");
             win.ShowDialog();
@@ -542,9 +558,10 @@ namespace FrostyModManager
                 string newPackName = win.ProfileName;
                 var oldPack = selectedPack;
 
-                FrostyPack existingPack = packs.Find((FrostyPack a) => {
-                    return a.Name.CompareTo(newPackName) == 0;
-                });
+                FrostyPack existingPack = packs.Find(a =>
+                    a == oldPack
+                        ? a.Name.Equals(newPackName, StringComparison.Ordinal)
+                        : a.Name.Equals(newPackName, StringComparison.OrdinalIgnoreCase));
 
                 if (existingPack == null) {
                     FrostyPack newPack = new FrostyPack(newPackName);
@@ -552,14 +569,27 @@ namespace FrostyModManager
                         newPack.AppliedMods.Add(mod);
                     }
 
-                    Config.Add(newPackName, ConfigScope.Pack);
                     Config.Remove(oldPack.Name, ConfigScope.Pack);
+                    Config.Add(newPackName, "", ConfigScope.Pack);
 
-                    packs.Add(newPack);
+                    try
+                    {
+                        DirectoryInfo di = new DirectoryInfo(Path.Combine(fs.BasePath, "ModData", oldPack.Name));
+                        if (di.Exists)
+                            di.Delete(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        App.Logger.LogWarning("Failed to delete old ModData folder{0}{1}", Environment.NewLine, ex);
+                    }
+
                     packs.Remove(oldPack);
+                    packs.Add(newPack);
 
                     packsComboBox.Items.Refresh();
                     packsComboBox.SelectedItem = newPack;
+
+                    Config.Save();
                 }
                 else FrostyMessageBox.Show("A pack with the same name already exists", "Frosty Mod Manager");
 
@@ -567,6 +597,8 @@ namespace FrostyModManager
         }
 
         private void packDuplicate_Click(object sender, RoutedEventArgs e) {
+            if (selectedPack == null)
+                return;
 
             AddProfileWindow win = new AddProfileWindow("Duplicate Pack");
             win.ShowDialog();
@@ -575,22 +607,25 @@ namespace FrostyModManager
                 string newPackName = win.ProfileName;
                 var oldPack = selectedPack;
 
-                FrostyPack existingPack = packs.Find((FrostyPack a) => {
-                    return a.Name.CompareTo(newPackName) == 0;
-                });
+                FrostyPack existingPack = packs.Find(a =>
+                    a.Name.Equals(newPackName, StringComparison.OrdinalIgnoreCase));
 
                 if (existingPack == null) {
-                    Config.Add(newPackName, ConfigScope.Pack);
+                    Config.Add(newPackName, "", ConfigScope.Pack);
 
                     FrostyPack newPack = new FrostyPack(newPackName);
                     foreach (var mod in oldPack.AppliedMods) {
-                        newPack.AppliedMods.Add(mod);
+                        newPack.AppliedMods.Add(mod.Mod != null
+                            ? new FrostyAppliedMod(mod.Mod, mod.IsEnabled)
+                            : new FrostyAppliedMod(mod.BackupFileName, mod.IsEnabled));
                     }
 
                     packs.Add(newPack);
 
                     packsComboBox.Items.Refresh();
                     packsComboBox.SelectedItem = newPack;
+
+                    Config.Save();
                 }
                 else FrostyMessageBox.Show("A pack with the same name already exists", "Frosty Mod Manager");
             }
@@ -611,28 +646,35 @@ namespace FrostyModManager
 
         private void upButton_Click(object sender, RoutedEventArgs e)
         {
+            bool shiftDown = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            bool ctrlDown = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+
             if (orderComboBox.SelectedIndex == 0)
             {
-                for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-                {
-                    selectedPack.MoveModsUp(appliedModsList.SelectedItems);
-                }
-
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsTop(appliedModsList.SelectedItems);
+                }
+                else
+                {
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
+                    {
+                        selectedPack.MoveModsUp(appliedModsList.SelectedItems);
+                    }
                 }
             }
             else if (orderComboBox.SelectedIndex == 1)
             {
-                for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-                {
-                    selectedPack.MoveModsDown(appliedModsList.SelectedItems);
-                }
-
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
+                }
+                else
+                {
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
+                    {
+                        selectedPack.MoveModsDown(appliedModsList.SelectedItems);
+                    }
                 }
             }
             appliedModsList.Items.Refresh();
@@ -642,28 +684,35 @@ namespace FrostyModManager
 
         private void downButton_Click(object sender, RoutedEventArgs e)
         {
+            bool shiftDown = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            bool ctrlDown = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+
             if (orderComboBox.SelectedIndex == 0)
             {
-                for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-                {
-                    selectedPack.MoveModsDown(appliedModsList.SelectedItems);
-                }
-
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsBottom(appliedModsList.SelectedItems);
+                }
+                else
+                {
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
+                    {
+                        selectedPack.MoveModsDown(appliedModsList.SelectedItems);
+                    }
                 }
             }
             else if (orderComboBox.SelectedIndex == 1)
             {
-                for (int i = 0; i < (Keyboard.IsKeyDown(Key.LeftShift) ? 4 : 1); i++)
-                {
-                    selectedPack.MoveModsUp(appliedModsList.SelectedItems);
-                }
-
-                if (Keyboard.IsKeyDown(Key.LeftShift) && Keyboard.IsKeyDown(Key.LeftCtrl))
+                if (shiftDown && ctrlDown)
                 {
                     selectedPack.MoveModsTop(appliedModsList.SelectedItems);
+                }
+                else
+                {
+                    for (int i = 0; i < (shiftDown ? 5 : 1); i++)
+                    {
+                        selectedPack.MoveModsUp(appliedModsList.SelectedItems);
+                    }
                 }
             }
             appliedModsList.Items.Refresh();
@@ -739,10 +788,8 @@ namespace FrostyModManager
 
         private bool AddPack(string packName)
         {
-            FrostyPack existingPack = packs.Find((FrostyPack a) =>
-            {
-                return a.Name.CompareTo(packName) == 0;
-            });
+            FrostyPack existingPack = packs.Find(a =>
+                a.Name.Equals(packName, StringComparison.OrdinalIgnoreCase));
 
             if (existingPack == null)
             {
@@ -754,6 +801,7 @@ namespace FrostyModManager
 
                 Config.Add(pack.Name, "", ConfigScope.Pack);
                 //Config.Add("Profiles", profile.Name, "");
+                Config.Save();
 
                 return true;
             }
