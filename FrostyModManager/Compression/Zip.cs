@@ -1,7 +1,9 @@
 ﻿using FrostySdk.IO;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Text;
 
 namespace FrostyModManager.Compression
 {
@@ -13,12 +15,36 @@ namespace FrostyModManager.Compression
         public bool OpenArchive(string filename)
         {
             archive = new ZipArchive(new FileStream(filename, FileMode.Open, FileAccess.Read), ZipArchiveMode.Read);
+
+            int oemCodePage = CultureInfo.CurrentCulture.TextInfo.OEMCodePage;
+            if (oemCodePage != Encoding.UTF8.CodePage)
+            {
+                bool hasInvalidUtf8 = false;
+                foreach (ZipArchiveEntry entry in archive.Entries)
+                {
+                    if (entry.FullName.IndexOf('\uFFFD') != -1)
+                    {
+                        hasInvalidUtf8 = true;
+                        break;
+                    }
+                }
+                if (hasInvalidUtf8)
+                {
+                    archive.Dispose();
+                    archive = new ZipArchive(
+                        new FileStream(filename, FileMode.Open, FileAccess.Read),
+                        ZipArchiveMode.Read,
+                        false,
+                        Encoding.GetEncoding(oemCodePage));
+                }
+            }
+
             return true;
         }
 
         public void CloseArchive()
         {
-            archive.Dispose();
+            archive?.Dispose();
             archive = null;
             currentEntry = null;
         }
@@ -35,28 +61,17 @@ namespace FrostyModManager.Compression
 
         public void DecompressToFile(string filename)
         {
-            byte[] buffer = DecompressToMemory();
-            using (NativeWriter writer = new NativeWriter(new FileStream(filename, FileMode.Create)))
-                writer.Write(buffer);
+            using (Stream stream = currentEntry.Open())
+            using (FileStream fs = new FileStream(filename, FileMode.Create))
+                stream.CopyTo(fs);
         }
 
         public byte[] DecompressToMemory()
         {
-            Stream stream = currentEntry.Open();
+            using (Stream stream = currentEntry.Open())
             using (MemoryStream ms = new MemoryStream())
             {
-                long remainingLength = currentEntry.Length;
-                while (remainingLength > 0)
-                {
-                    int bufferLength = (remainingLength > int.MaxValue) ? int.MaxValue : (int)remainingLength;
-                    byte[] tmpBuffer = new byte[bufferLength];
-
-                    stream.Read(tmpBuffer, 0, bufferLength);
-                    ms.Write(tmpBuffer, 0, bufferLength);
-
-                    remainingLength -= bufferLength;
-                }
-
+                stream.CopyTo(ms);
                 return ms.ToArray();
             }
         }

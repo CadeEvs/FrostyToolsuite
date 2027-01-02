@@ -55,7 +55,13 @@ namespace Frosty.Core.Mod
 
         public FrostyModCollection(CollectionManifest manifest, List<FrostyMod> mods)
         {
-            Filename = manifest.title + ".fbcollection";
+            string safeTitle = manifest.title ?? "Collection";
+            foreach (char c in System.IO.Path.GetInvalidFileNameChars())
+                safeTitle = safeTitle.Replace(c, '_');
+            safeTitle = safeTitle.Trim().TrimEnd('.');
+            if (string.IsNullOrEmpty(safeTitle))
+                safeTitle = "Untitled Collection";
+            Filename = safeTitle + ".fbcollection";
             ModDetails = new FrostyModDetails(manifest.title, manifest.author, manifest.category, manifest.version, manifest.description, manifest.link);
             Mods = mods;
         }
@@ -83,6 +89,8 @@ namespace Frosty.Core.Mod
                 CollectionManifest manifest = null;
                 using (StreamReader sreader = new StreamReader(reader.CreateViewStream(manifestOffset, manifestSize)))
                     manifest = JsonConvert.DeserializeObject<CollectionManifest>(sreader.ReadToEnd());
+                if (manifest == null)
+                    return;
                 ModDetails = new FrostyModDetails(manifest.title, manifest.author, manifest.category, manifest.version, manifest.description, manifest.link);
 
                 reader.Position = iconOffset;
@@ -96,25 +104,33 @@ namespace Frosty.Core.Mod
                     ModDetails?.AddScreenshot(reader.ReadBytes(size));
                 }
 
-                Mods = new List<FrostyMod>(manifest.mods.Count);
-                for (int i = 0; i < manifest.mods.Count; i++)
+                string collectionDir = fi.DirectoryName ?? string.Empty;
+                Mods = new List<FrostyMod>(manifest.mods?.Count ?? 0);
+                if (manifest.mods != null)
                 {
-                    fi = new FileInfo(fi.DirectoryName + "/" + manifest.mods[i]);
-                    if (fi.Exists)
+                    for (int i = 0; i < manifest.mods.Count; i++)
                     {
-                        FrostyMod fmod = new FrostyMod(fi.FullName);
-                        if (!fmod.NewFormat)
+                        fi = new FileInfo(System.IO.Path.Combine(collectionDir, manifest.mods[i]));
+                        if (fi.Exists)
                         {
-                            using (DbReader dbReader = new DbReader(new FileStream(fi.FullName, FileMode.Open, FileAccess.Read), null))
-                                fmod = new FrostyMod(fi.FullName, dbReader.ReadDbObject());
+                            FrostyMod fmod = new FrostyMod(fi.FullName);
+                            if (!fmod.NewFormat)
+                            {
+                                using (DbReader dbReader = new DbReader(new FileStream(fi.FullName, FileMode.Open, FileAccess.Read), null))
+                                    fmod = new FrostyMod(fi.FullName, dbReader.ReadDbObject());
+                            }
+
+                            if (manifest.modVersions == null ||
+                                i >= manifest.modVersions.Count ||
+                                fmod.ModDetails.Version == manifest.modVersions[i])
+                            {
+                                Mods.Add(fmod);
+                            }
                         }
-
-                        if (fmod.ModDetails.Version == manifest.modVersions[i])
-                            Mods.Add(fmod);
+                        else
+                            throw new FileNotFoundException("Mod " + manifest.mods[i] + " is missing.",
+                                System.IO.Path.Combine(collectionDir, manifest.mods[i]));
                     }
-                    else
-                        throw new Exception("Mod " + manifest.mods[i] + " is missing.");
-
                 }
                 IsValid = true;
             }
@@ -151,21 +167,21 @@ namespace Frosty.Core.Mod
                 }
 
                 uint manifestOffset = (uint)writer.Position;
-                writer.Write(Encoding.ASCII.GetBytes(JsonConvert.SerializeObject(manifest, Formatting.Indented)));
+                writer.Write(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(manifest, Formatting.Indented)));
                 int manifestSize = (int)(writer.Position - manifestOffset);
 
                 uint iconOffset = (uint)writer.Position;
                 if (ModDetails.Icon != null)
-                    ((MemoryStream)(((BitmapImage)ModDetails.Icon).StreamSource)).WriteTo(writer.BaseStream);
+                    writer.Write(((MemoryStream)((BitmapImage)ModDetails.Icon).StreamSource).ToArray());
                 int iconSize = (int)(writer.Position - iconOffset);
 
                 uint screenShotsOffset = (uint)writer.Position;
                 writer.Write(ModDetails.Screenshots.Count);
                 for (int i = 0; i < ModDetails.Screenshots.Count; i++)
                 {
-                    MemoryStream screenshotStream = (MemoryStream)((BitmapImage)ModDetails.Screenshots[i]).StreamSource;
-                    writer.Write((int)screenshotStream.Length);
-                    screenshotStream.WriteTo(writer.BaseStream);
+                    byte[] buffer = ((MemoryStream)((BitmapImage)ModDetails.Screenshots[i]).StreamSource).ToArray();
+                    writer.Write(buffer.Length);
+                    writer.Write(buffer);
                 }
 
                 writer.Position = 0x08;
