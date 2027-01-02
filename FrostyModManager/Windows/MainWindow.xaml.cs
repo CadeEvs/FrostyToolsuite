@@ -298,7 +298,7 @@ namespace FrostyModManager
 
         private void FrostyWindow_FrostyLoaded(object sender, EventArgs e)
         {
-            ((FrostyLogger)App.Logger).AddBinding(tb, TextBox.TextProperty);
+            (App.Logger as FrostyLogger).AddBinding(tb, TextBox.TextProperty);
 
             //if (!ProfilesLibrary.Initialize(gameProfileName))
             //{
@@ -389,7 +389,7 @@ namespace FrostyModManager
 
             CollectionView view = (CollectionView)CollectionViewSource.GetDefaultView(availableModsList.ItemsSource);
             PropertyGroupDescription groupDescription = new PropertyGroupDescription("ModDetails.Category", null, StringComparison.OrdinalIgnoreCase);
-            view.GroupDescriptions?.Add(groupDescription);
+            view.GroupDescriptions.Add(groupDescription);
 
             foreach (string packName in Config.EnumerateKeys(ConfigScope.Pack))
             //foreach (string profileName in Config.EnumerateKeys("Profiles"))
@@ -1757,10 +1757,11 @@ namespace FrostyModManager
                         if (!appliedMod.IsFound || !appliedMod.IsEnabled)
                             continue;
 
+
                         FrostyMod[] mods;
-                        if (appliedMod.Mod is FrostyModCollection collection)
+                        if (appliedMod.Mod is FrostyModCollection)
                         {
-                            mods = collection.Mods.ToArray();
+                            mods = (appliedMod.Mod as FrostyModCollection).Mods.ToArray();
                         }
                         else
                         {
